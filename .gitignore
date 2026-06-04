@@ -1,0 +1,29 @@
+# ── Maven build output ──────────────────────────────────────────
+target/
+*.class
+*.jar
+*.war
+*.ear
+dependency-reduced-pom.xml
+
+# ── IDE files ────────────────────────────────────────────────────
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+*.swp
+
+# ── OS ───────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs ─────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Environment / secrets ────────────────────────────────────────
+*.env
+application-local.properties
+application-secret.properties
