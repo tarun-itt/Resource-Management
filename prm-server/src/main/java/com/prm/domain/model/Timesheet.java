@@ -1,0 +1,93 @@
+package com.prm.domain.model;
+
+import com.prm.domain.model.enums.TimesheetStatus;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Domain model representing a weekly timesheet submitted by an employee.
+ * Each timesheet contains entries for each project the employee
+ * was allocated to during that week.
+ */
+public class Timesheet {
+
+    private Integer timesheetId;
+    private Integer employeeId;
+    private LocalDate weekStart;
+    private int totalHours;
+    private TimesheetStatus status;
+    private LocalDateTime submittedAt;
+    private List<TimesheetEntry> entries = new ArrayList<>();
+
+    public Timesheet() {
+    }
+
+    public Timesheet(Integer timesheetId, Integer employeeId, LocalDate weekStart,
+                     int totalHours, TimesheetStatus status, LocalDateTime submittedAt) {
+        this.timesheetId = timesheetId;
+        this.employeeId = employeeId;
+        this.weekStart = weekStart;
+        this.totalHours = totalHours;
+        this.status = status;
+        this.submittedAt = submittedAt;
+    }
+
+    public Integer getTimesheetId() {
+        return timesheetId;
+    }
+
+    public void setTimesheetId(Integer timesheetId) {
+        this.timesheetId = timesheetId;
+    }
+
+    public Integer getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Integer employeeId) {
+        this.employeeId = employeeId;
+    }
+
+    public LocalDate getWeekStart() {
+        return weekStart;
+    }
+
+    public void setWeekStart(LocalDate weekStart) {
+        this.weekStart = weekStart;
+    }
+
+    public int getTotalHours() {
+        return totalHours;
+    }
+
+    public void setTotalHours(int totalHours) {
+        this.totalHours = totalHours;
+    }
+
+    public TimesheetStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(TimesheetStatus status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(LocalDateTime submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public List<TimesheetEntry> getEntries() {
+        return entries;
+    }
+
+    public void setEntries(List<TimesheetEntry> entries) {
+        this.entries = entries;
+    }
+}
