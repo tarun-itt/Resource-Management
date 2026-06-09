@@ -3,6 +3,7 @@ package com.prm.client.screen;
 import com.prm.client.SessionContext;
 import com.prm.client.api.ApiClient;
 import com.prm.client.screen.manager.AllocateResourceScreen;
+import com.prm.client.screen.manager.AiAssistantScreen;
 import com.prm.client.screen.manager.MyProjectsScreen;
 import com.prm.client.screen.manager.ResourceDashboardScreen;
 import com.prm.client.screen.manager.TeamTimesheetsScreen;
@@ -44,7 +45,7 @@ public class ManagerMenuScreen {
 				case "2" -> new AllocateResourceScreen(consoleInput, apiClient).display();
 				case "3" -> new MyProjectsScreen(consoleInput, apiClient).display();
 				case "4" -> new TeamTimesheetsScreen(consoleInput, apiClient).display();
-				case "5" -> System.out.println("\n[AI Assistant — Available in Day 10]\n");
+				case "5" -> new AiAssistantScreen(consoleInput, apiClient).display();
 				case "6" -> {
 					apiClient.clearAuthenticationToken();
 					System.out.println("\nLogged out successfully.");
