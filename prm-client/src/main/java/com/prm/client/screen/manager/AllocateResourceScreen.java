@@ -39,10 +39,11 @@ public class AllocateResourceScreen {
 			String option = consoleInput.nextLine().trim();
 
 			switch (option) {
-				case "1" -> allocateResource();
-				case "2" -> endAllocation();
-				case "3" -> viewProjectAllocations();
-				case "4" -> running = false;
+				case "1" -> new AiAssistantScreen(consoleInput, apiClient).skillMatch();
+				case "2" -> allocateResource();
+				case "3" -> endAllocation();
+				case "4" -> viewProjectAllocations();
+				case "5" -> running = false;
 				default -> System.out.println("\n⚠ Invalid option.\n");
 			}
 		}
@@ -54,10 +55,11 @@ public class AllocateResourceScreen {
 		ConsoleFormatter.printBoxLine("ALLOCATE RESOURCE");
 		ConsoleFormatter.printBoxBottom();
 		ConsoleFormatter.printBlankLine();
-		System.out.println("1. Allocate Employee to Project");
-		System.out.println("2. End Allocation");
-		System.out.println("3. View Project Allocations");
-		System.out.println("4. Back");
+		System.out.println("1. Find resource using AI (recommended)");
+		System.out.println("2. Allocate directly (I already know who I want)");
+		System.out.println("3. End an existing allocation");
+		System.out.println("4. View Project Allocations");
+		System.out.println("5. Back");
 		ConsoleFormatter.printBlankLine();
 		System.out.print("Enter option: ");
 	}
