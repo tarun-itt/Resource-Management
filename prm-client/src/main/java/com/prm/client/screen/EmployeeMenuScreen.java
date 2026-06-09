@@ -2,6 +2,9 @@ package com.prm.client.screen;
 
 import com.prm.client.SessionContext;
 import com.prm.client.api.ApiClient;
+import com.prm.client.screen.employee.MyAllocationsScreen;
+import com.prm.client.screen.employee.MyTimesheetsScreen;
+import com.prm.client.screen.employee.SubmitTimesheetScreen;
 import com.prm.client.util.ConsoleFormatter;
 
 import java.time.LocalDateTime;
@@ -36,9 +39,9 @@ public class EmployeeMenuScreen {
 			String option = consoleInput.nextLine().trim();
 
 			switch (option) {
-				case "1" -> System.out.println("\n[Submit Timesheet — Available in Day 9]\n");
-				case "2" -> System.out.println("\n[My Timesheets — Available in Day 9]\n");
-				case "3" -> System.out.println("\n[My Allocations — Available in Day 9]\n");
+				case "1" -> new SubmitTimesheetScreen(consoleInput, apiClient).display();
+				case "2" -> new MyTimesheetsScreen(consoleInput, apiClient).display();
+				case "3" -> new MyAllocationsScreen(consoleInput, apiClient).display();
 				case "4" -> {
 					apiClient.clearAuthenticationToken();
 					System.out.println("\nLogged out successfully.");
