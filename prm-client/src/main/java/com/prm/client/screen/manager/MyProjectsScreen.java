@@ -182,6 +182,39 @@ public class MyProjectsScreen {
 			ConsoleFormatter.printSeparator();
 		}
 
+		ConsoleFormatter.printSeparator();
+		System.out.print("[A] Get AI Risk Summary     [B] Back: ");
+		String action = consoleInput.nextLine().trim().toUpperCase();
+		if ("A".equals(action)) {
+			getAiRiskSummary(projectId, String.valueOf(detail.get("name")));
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private void getAiRiskSummary(String projectId, String projectName) {
+		System.out.println("\n  Generating AI summary...");
+		ConsoleFormatter.printSeparator();
+
+		ApiResponse<Map<String, Object>> response = apiClient.get(
+				"/api/manager/ai/risk-summary/" + projectId,
+				new TypeReference<>() {});
+
+		if (!response.isSuccessful()) {
+			System.out.println("\n✗ " + response.getErrorMessage());
+		} else {
+			Map<String, Object> data = (Map<String, Object>) response.getBody().get("data");
+			String result   = String.valueOf(data.get("result"));
+			String provider = String.valueOf(data.get("provider"));
+
+			ConsoleFormatter.printBlankLine();
+			System.out.println("  ── AI Risk Summary — " + projectName + " ─────────────");
+			ConsoleFormatter.printBlankLine();
+			System.out.println(result);
+			ConsoleFormatter.printBlankLine();
+			ConsoleFormatter.printSeparator();
+			System.out.println("  Note: AI-generated from milestone and timesheet data. Provider: " + provider);
+		}
+
 		System.out.print("\n[B] Back: ");
 		consoleInput.nextLine();
 	}
