@@ -3,6 +3,7 @@ package com.prm.application.exception;
 import com.prm.application.dto.ApiResponse;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.DuplicateResourceException;
+import com.prm.domain.exception.LlmException;
 import com.prm.domain.exception.ResourceNotFoundException;
 
 import org.slf4j.Logger;
@@ -71,6 +72,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error("VALIDATION_ERROR", details));
+    }
+
+    /**
+     * Handles LLM provider errors — missing API key, quota, network failures.
+     */
+    @ExceptionHandler(LlmException.class)
+    public ResponseEntity<ApiResponse<Void>> handleLlm(LlmException ex) {
+        log.error("LLM service error: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(ApiResponse.error("LLM_ERROR", ex.getMessage()));
     }
 
     /**
