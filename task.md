@@ -54,12 +54,12 @@
 - [x] My Projects + Timesheets view
 
 ## Day 9: Console Client — Employee Module
-- [ ] Employee Menu
-- [ ] Submit Timesheet (interactive flow with activity tags)
-- [ ] View My Timesheets + View My Allocations
+- [x] Employee Menu
+- [x] Submit Timesheet (interactive flow with activity tags)
+- [x] View My Timesheets + View My Allocations
 
 ## Day 10: AI Integration & E2E Testing
-- [ ] LLM service integration (Gemini)
-- [ ] AI Skill Match flow
-- [ ] AI Risk Summary flow
+- [x] LLM service integration (Gemini)
+- [x] AI Skill Match flow
+- [x] AI Risk Summary flow
 - [ ] End-to-end testing across all roles
