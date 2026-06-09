@@ -46,7 +46,7 @@ public class TimesheetRepositoryAdapter implements TimesheetRepository {
 
     @Override
     public Optional<Timesheet> findByEmployeeIdAndWeekStart(Integer employeeId, LocalDate weekStart) {
-        return springDataRepository.findByEmployeeIdAndWeekStart(employeeId, weekStart)
+        return springDataRepository.findByEmployeeIdAndWeekStartWithEntries(employeeId, weekStart)
                 .map(TimesheetMapper::toDomain);
     }
 

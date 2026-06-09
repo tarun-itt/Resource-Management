@@ -7,6 +7,7 @@ import com.prm.application.service.SystemConfigService;
 import com.prm.domain.exception.LlmException;
 import com.prm.domain.model.SystemConfiguration;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -31,16 +32,19 @@ import java.time.Duration;
 public class GeminiLlmService implements LlmService {
 
     private static final String GEMINI_API_URL =
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=";
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
 
     private final SystemConfigService systemConfigService;
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
+    private final String fallbackApiKey;
 
-    public GeminiLlmService(SystemConfigService systemConfigService) {
+    public GeminiLlmService(SystemConfigService systemConfigService,
+                             @Value("${prm.llm.api-key:}") String fallbackApiKey) {
         this.systemConfigService = systemConfigService;
+        this.fallbackApiKey = fallbackApiKey;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(REQUEST_TIMEOUT)
                 .build();
@@ -50,7 +54,9 @@ public class GeminiLlmService implements LlmService {
     @Override
     public String generateContent(String prompt) {
         SystemConfiguration config = systemConfigService.getConfiguration();
-        String apiKey = config.getLlmApiKey();
+        String dbKey = config.getLlmApiKey();
+        // DB key takes priority (admin can update at runtime); fall back to application.properties
+        String apiKey = (dbKey != null && !dbKey.isBlank()) ? dbKey : fallbackApiKey;
 
         if (apiKey == null || apiKey.isBlank()) {
             throw new LlmException(
@@ -59,9 +65,11 @@ public class GeminiLlmService implements LlmService {
 
         String requestBody = buildRequestBody(prompt);
 
+        // Pass key via X-goog-api-key header — avoids key appearing in server/access logs
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(GEMINI_API_URL + apiKey))
+                .uri(URI.create(GEMINI_API_URL))
                 .header("Content-Type", "application/json")
+                .header("X-goog-api-key", apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                 .timeout(REQUEST_TIMEOUT)
                 .build();
