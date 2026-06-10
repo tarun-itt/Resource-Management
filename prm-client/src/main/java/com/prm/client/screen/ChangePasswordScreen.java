@@ -70,12 +70,21 @@ public class ChangePasswordScreen {
 
 	private String readNewPassword() {
 		System.out.print("New Password        : ");
-		return consoleInput.nextLine().trim();
+		return readPasswordSecurely();
 	}
 
 	private String readConfirmPassword() {
 		System.out.print("Confirm Password    : ");
-		return consoleInput.nextLine().trim();
+		return readPasswordSecurely();
+	}
+
+	private String readPasswordSecurely() {
+		if (System.console() != null) {
+			char[] pwdChars = System.console().readPassword();
+			return new String(pwdChars);
+		} else {
+			return consoleInput.nextLine().trim();
+		}
 	}
 
 	private boolean attemptPasswordChange(String newPassword, String confirmPassword) {

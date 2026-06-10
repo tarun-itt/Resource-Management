@@ -62,7 +62,7 @@ public class LoginScreen {
 		String username = consoleInput.nextLine().trim();
 
 		System.out.print("Password: ");
-		String password = consoleInput.nextLine().trim();
+		String password = readPasswordSecurely();
 
 		Map<String, String> credentials = Map.of(
 				"username", username,
@@ -77,6 +77,15 @@ public class LoginScreen {
 			handleSuccessfulLogin(loginResponse.getBody());
 		} else {
 			System.out.println("\n✗ Login failed: " + loginResponse.getErrorMessage());
+		}
+	}
+
+	private String readPasswordSecurely() {
+		if (System.console() != null) {
+			char[] pwdChars = System.console().readPassword();
+			return new String(pwdChars);
+		} else {
+			return consoleInput.nextLine().trim();
 		}
 	}
 
