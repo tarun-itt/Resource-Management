@@ -168,3 +168,59 @@ All Manager Menu sub-screens are fully implemented and wired into `ManagerMenuSc
 
 **Build Status:** ✅ BUILD SUCCESS — prm-client compiles cleanly with all new manager screens.
 
+---
+
+## Day 9: Console Client — Employee Module (Completed)
+
+All Employee Menu sub-screens are fully implemented and wired into `EmployeeMenuScreen`.
+
+**New Classes Created (prm-client/screen/employee):**
+*   `SubmitTimesheetScreen.java` — Multi-step interactive flow: (1) shows pending reminder if last week's timesheet is missing, (2) fetches active allocations to know which projects to log hours for, (3) collects hours + comma-separated activity tags per project, (4) shows a confirmation summary before posting. Calls `GET /api/employee/timesheets/reminder`, `GET /api/employee/allocations`, and `POST /api/employee/timesheets`.
+*   `MyTimesheetsScreen.java` — Lists all submitted timesheets (ID, week, hours, status). Supports drill-down view showing per-project breakdown with hours and activity tags. Calls `GET /api/employee/timesheets` and `GET /api/employee/timesheets/{id}`.
+*   `MyAllocationsScreen.java` — Displays all active allocations for the logged-in employee (project name, utilisation %, date range). Shows combined utilisation total with a warning if it exceeds 100%. Calls `GET /api/employee/allocations`.
+
+**Updated Classes:**
+*   `EmployeeMenuScreen.java` — All 3 stub placeholders replaced with real sub-screen dispatch. Added imports for the 3 new employee screen classes.
+
+**Build Status:** ✅ BUILD SUCCESS — prm-client compiles cleanly with all new employee screens.
+
+**Git:** Committed on `feature/client-employee-module` (4 commits) and merged to `client` branch with `--no-ff`.
+
+---
+
+## Day 10: AI Integration (Completed — E2E Testing Pending)
+
+### Server-side (feature/ai-integration → server)
+
+**LLM Abstraction Layer:**
+*   `LlmService.java` (interface, `application/service`) — Single method `generateContent(String prompt)`. Swap providers by implementing this interface and changing the Spring bean. No other code needs modification.
+*   `LlmException.java` (domain exception) — Wraps all LLM provider errors (missing key, quota, network, bad response shape). Handled by `GlobalExceptionHandler` with HTTP 502.
+*   `GeminiLlmService.java` (infrastructure/ai) — Gemini 1.5 Flash implementation using `java.net.http.HttpClient`. Reads API key at call-time from `SystemConfigService` so it can be updated via Admin UI without restart. To switch providers: implement `LlmService`, annotate `@Primary`.
+
+**AI Business Logic:**
+*   `AiService.java` — Builds structured prompts from live domain data. Skill Match: fetches manager's team roster (names, skills, utilisation) + injects the manager's requirement query. Risk Summary: fetches full project detail (milestones with overdue flags, allocations, risk flags, SP progress).
+*   `AiSkillMatchRequest.java` — `{ query: String }` request DTO.
+*   `AiTextResponse.java` — `{ result: String, provider: String }` response DTO.
+*   `GlobalExceptionHandler.java` — Updated to handle `LlmException` → HTTP 502 BAD_GATEWAY.
+
+**API Endpoints (AiController):**
+*   `POST /api/manager/ai/skill-match` — Natural language requirement → ranked team suggestions with reasons.
+*   `GET  /api/manager/ai/risk-summary/{projectId}` — Project data → plain-English 3-5 sentence health paragraph.
+
+**Build Status:** ✅ BUILD SUCCESS — prm-server compiles cleanly.
+
+---
+
+### Client-side (feature/client-ai-module → client)
+
+**New Classes:**
+*   `AiAssistantScreen.java` (screen/manager) — Screen 4.5 with two options: (1) Skill Match — prompts for plain-English requirement, shows provider + AI-ranked results with "verify before allocating" disclaimer; (2) Risk Summary — lists manager's projects with health, generates paragraph on selection.
+
+**Updated Classes:**
+*   `AllocateResourceScreen.java` — Option 1 now invokes `AiAssistantScreen.skillMatch()` (AI-assisted path). Old options 1-3 shifted to 2-4.
+*   `MyProjectsScreen.java` — Project detail view now shows `[A] Get AI Risk Summary` prompt; calls `GET /api/manager/ai/risk-summary/{id}` and renders the paragraph inline.
+*   `ManagerMenuScreen.java` — Option 5 now routes to `AiAssistantScreen`.
+
+**Build Status:** ✅ BUILD SUCCESS — prm-client compiles cleanly.
+
+**What you need to do:** Set your Gemini API key via Admin → System Configuration → Update LLM API Key. Get a free key at https://aistudio.google.com/app/apikey.
