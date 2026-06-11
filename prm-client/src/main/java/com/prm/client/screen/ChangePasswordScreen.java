@@ -87,6 +87,7 @@ public class ChangePasswordScreen {
 		}
 	}
 
+	@SuppressWarnings("unchecked")
 	private boolean attemptPasswordChange(String newPassword, String confirmPassword) {
 		Map<String, String> requestBody = Map.of(
 				"newPassword", newPassword,
@@ -98,6 +99,16 @@ public class ChangePasswordScreen {
 				new TypeReference<>() {});
 
 		if (response.isSuccessful()) {
+			// Server returns a fresh JWT with forcePasswordChange=false.
+			// Update the client token so the ForcePasswordChangeFilter does not
+			// block subsequent requests.
+			Map<String, Object> loginData = (Map<String, Object>) response.getBody().get("data");
+			if (loginData != null) {
+				String freshToken = (String) loginData.get("token");
+				if (freshToken != null) {
+					apiClient.setAuthenticationToken(freshToken);
+				}
+			}
 			System.out.println("\nPassword updated. Welcome! ✓");
 			return true;
 		}

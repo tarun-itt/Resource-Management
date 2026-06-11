@@ -78,7 +78,7 @@ public class ManageEmployeesScreen {
 		for (Map<String, Object> emp : employees) {
 			String status = String.valueOf(emp.get("status"));
 			System.out.printf("%-6s %-20s %-15s %-10s%n",
-					emp.get("employeeId"),
+					emp.get("userId"),
 					emp.get("fullName"),
 					emp.getOrDefault("department", "-"),
 					status);
