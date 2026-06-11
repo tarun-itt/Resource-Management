@@ -97,7 +97,7 @@ public class ManagerDashboardService {
 		int utilisation = allocationRepository.calculateOverlappingUtilisation(employeeId, today, today);
 
 		EmployeeDetailResponse response = new EmployeeDetailResponse();
-		response.setEmployeeId(employee.getEmployeeId());
+		response.setEmployeeId(employee.getUserId());
 		response.setName(employee.getFullName());
 		response.setDepartment(employee.getDepartment());
 		response.setDesignation(employee.getDesignation());
@@ -114,33 +114,33 @@ public class ManagerDashboardService {
 	private EmployeeDashboardEntry buildDashboardEntry(Employee employee) {
 		LocalDate today = LocalDate.now();
 		int utilisation = allocationRepository.calculateOverlappingUtilisation(
-				employee.getEmployeeId(), today, today);
+				employee.getUserId(), today, today);
 
 		EmployeeDashboardEntry entry = new EmployeeDashboardEntry();
-		entry.setEmployeeId(employee.getEmployeeId());
+		entry.setEmployeeId(employee.getUserId());
 		entry.setName(employee.getFullName());
 		entry.setDepartment(employee.getDepartment());
 		entry.setStatus(employee.getStatus().name());
 		entry.setCurrentUtilisation(utilisation);
 
 		if (employee.getStatus() == EmployeeStatus.BENCH) {
-			entry.setSkills(buildSkillNames(employee.getEmployeeId()));
+			entry.setSkills(buildSkillNames(employee.getUserId()));
 		}
 		return entry;
 	}
 
 	private List<String> buildSkillNames(Integer employeeId) {
-		return employeeSkillRepository.findByEmployeeId(employeeId).stream()
+		return employeeSkillRepository.findByUserId(employeeId).stream()
 				.map(EmployeeSkill::getSkillName)
 				.collect(Collectors.toList());
 	}
 
 	private List<AllocationResponse> buildAllocationResponses(Integer employeeId) {
-		return allocationRepository.findActiveByEmployeeId(employeeId).stream()
+		return allocationRepository.findActiveByUserId(employeeId).stream()
 				.map(allocation -> {
 					AllocationResponse response = new AllocationResponse();
 					response.setAllocationId(allocation.getAllocationId());
-					response.setEmployeeId(allocation.getEmployeeId());
+					response.setEmployeeId(allocation.getUserId());
 					response.setProjectId(allocation.getProjectId());
 					response.setUtilisationPercentage(allocation.getUtilisationPercentage());
 					response.setFromDate(allocation.getFromDate());
@@ -155,7 +155,7 @@ public class ManagerDashboardService {
 
 	private List<String> collectRecentActivityTags(Integer employeeId, LocalDate today) {
 		LocalDate since = today.minusWeeks(RECENT_ACTIVITY_WEEKS);
-		return timesheetRepository.findByEmployeeIdSince(employeeId, since).stream()
+		return timesheetRepository.findByUserIdSince(employeeId, since).stream()
 				.flatMap(timesheet -> timesheet.getEntries().stream())
 				.flatMap(entry -> entry.getActivityTags().stream())
 				.distinct()

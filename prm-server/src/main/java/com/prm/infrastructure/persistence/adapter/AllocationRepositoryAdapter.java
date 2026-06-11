@@ -37,8 +37,8 @@ public class AllocationRepositoryAdapter implements AllocationRepository {
     }
 
     @Override
-    public List<Allocation> findActiveByEmployeeId(Integer employeeId) {
-        return springDataRepository.findByEmployeeIdAndIsActiveTrue(employeeId).stream()
+    public List<Allocation> findActiveByUserId(Integer userId) {
+        return springDataRepository.findByUserIdAndIsActiveTrue(userId).stream()
                 .map(AllocationMapper::toDomain)
                 .collect(Collectors.toList());
     }
@@ -58,14 +58,14 @@ public class AllocationRepositoryAdapter implements AllocationRepository {
     }
 
     @Override
-    public int calculateOverlappingUtilisation(Integer employeeId, LocalDate fromDate, LocalDate toDate) {
-        Integer result = springDataRepository.sumOverlappingUtilisation(employeeId, fromDate, toDate);
+    public int calculateOverlappingUtilisation(Integer userId, LocalDate fromDate, LocalDate toDate) {
+        Integer result = springDataRepository.sumOverlappingUtilisation(userId, fromDate, toDate);
         return (result != null) ? result : 0;
     }
 
     @Override
-    public List<Allocation> findByEmployeeIdOverlappingDates(Integer employeeId, LocalDate from, LocalDate to) {
-        return springDataRepository.findByEmployeeIdAndDateRange(employeeId, from, to).stream()
+    public List<Allocation> findByUserIdOverlappingDates(Integer userId, LocalDate from, LocalDate to) {
+        return springDataRepository.findByUserIdAndDateRange(userId, from, to).stream()
                 .map(AllocationMapper::toDomain)
                 .collect(Collectors.toList());
     }

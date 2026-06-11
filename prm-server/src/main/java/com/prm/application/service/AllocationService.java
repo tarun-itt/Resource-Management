@@ -57,7 +57,7 @@ public class AllocationService {
     public List<AllocationResponse> getAllocationsByEmployee(Integer employeeId) {
         employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
-        return allocationRepository.findActiveByEmployeeId(employeeId).stream()
+        return allocationRepository.findActiveByUserId(employeeId).stream()
                 .map(this::buildAllocationResponse)
                 .collect(Collectors.toList());
     }
@@ -158,7 +158,7 @@ public class AllocationService {
 
         // Immediately recompute the employee's status rather than waiting
         // for the next hourly scheduler run.
-        recomputeEmployeeStatus(allocation.getEmployeeId(), today);
+        recomputeEmployeeStatus(allocation.getUserId(), today);
     }
 
     // ── Private Helpers ──────────────────────────────────────────────
@@ -173,7 +173,7 @@ public class AllocationService {
             boolean hasActiveAllocation = !allocationRepository
                     .findAllActiveByDate(date)
                     .stream()
-                    .filter(a -> employeeId.equals(a.getEmployeeId()))
+                    .filter(a -> employeeId.equals(a.getUserId()))
                     .toList()
                     .isEmpty();
             EmployeeStatus correctStatus = hasActiveAllocation

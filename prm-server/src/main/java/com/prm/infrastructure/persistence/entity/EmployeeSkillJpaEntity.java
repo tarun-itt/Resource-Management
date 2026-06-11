@@ -5,10 +5,10 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
- * JPA entity mapped to the "employee_skills" join table.
- * Uses a composite primary key of (employee_id, skill_id).
+ * @deprecated Table 'employee_skills' was dropped in V4 migration. Retained for reference only.
+ * Use {@link UserSkillJpaEntity} instead.
  */
-@Entity
+// @Entity -- removed: employee_skills table was dropped in V4
 @Table(name = "employee_skills")
 @IdClass(EmployeeSkillJpaEntity.EmployeeSkillId.class)
 public class EmployeeSkillJpaEntity {

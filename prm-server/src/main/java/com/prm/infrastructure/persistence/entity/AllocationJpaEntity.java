@@ -2,6 +2,7 @@ package com.prm.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * JPA entity mapped to the "allocations" database table.
@@ -14,8 +15,9 @@ public class AllocationJpaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "employee_id", nullable = false)
-    private Integer employeeId;
+    /** References users.id (the resource being allocated). */
+    @Column(name = "user_id", nullable = false)
+    private Integer userId;
 
     @Column(name = "project_id", nullable = false)
     private Integer projectId;
@@ -32,6 +34,12 @@ public class AllocationJpaEntity {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    @Column(name = "created_by")
+    private Integer createdBy;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
     // ── Getters and Setters ─────────────────────────────────────
 
     public Integer getId() {
@@ -42,12 +50,12 @@ public class AllocationJpaEntity {
         this.id = id;
     }
 
-    public Integer getEmployeeId() {
-        return employeeId;
+    public Integer getUserId() {
+        return userId;
     }
 
-    public void setEmployeeId(Integer employeeId) {
-        this.employeeId = employeeId;
+    public void setUserId(Integer userId) {
+        this.userId = userId;
     }
 
     public Integer getProjectId() {
@@ -88,5 +96,21 @@ public class AllocationJpaEntity {
 
     public void setIsActive(Boolean isActive) {
         this.isActive = isActive;
+    }
+
+    public Integer getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Integer createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }

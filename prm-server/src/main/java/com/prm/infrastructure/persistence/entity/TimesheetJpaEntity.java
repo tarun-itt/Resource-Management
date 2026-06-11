@@ -11,15 +11,16 @@ import java.util.List;
  */
 @Entity
 @Table(name = "timesheets",
-       uniqueConstraints = @UniqueConstraint(columnNames = {"employee_id", "week_start"}))
+       uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "week_start"}))
 public class TimesheetJpaEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "employee_id", nullable = false)
-    private Integer employeeId;
+    /** References users.id of the resource who submitted this timesheet. */
+    @Column(name = "user_id", nullable = false)
+    private Integer userId;
 
     @Column(name = "week_start", nullable = false)
     private LocalDate weekStart;
@@ -46,12 +47,12 @@ public class TimesheetJpaEntity {
         this.id = id;
     }
 
-    public Integer getEmployeeId() {
-        return employeeId;
+    public Integer getUserId() {
+        return userId;
     }
 
-    public void setEmployeeId(Integer employeeId) {
-        this.employeeId = employeeId;
+    public void setUserId(Integer userId) {
+        this.userId = userId;
     }
 
     public LocalDate getWeekStart() {

@@ -30,7 +30,7 @@ public final class TimesheetMapper {
     public static Timesheet toDomain(TimesheetJpaEntity jpaEntity) {
         Timesheet timesheet = new Timesheet();
         timesheet.setTimesheetId(jpaEntity.getId());
-        timesheet.setEmployeeId(jpaEntity.getEmployeeId());
+        timesheet.setUserId(jpaEntity.getUserId());
         timesheet.setWeekStart(jpaEntity.getWeekStart());
         timesheet.setTotalHours(jpaEntity.getTotalHours());
         timesheet.setStatus(TimesheetStatus.valueOf(jpaEntity.getStatus()));
@@ -47,7 +47,7 @@ public final class TimesheetMapper {
     public static TimesheetJpaEntity toJpaEntity(Timesheet domainModel) {
         TimesheetJpaEntity jpaEntity = new TimesheetJpaEntity();
         jpaEntity.setId(domainModel.getTimesheetId());
-        jpaEntity.setEmployeeId(domainModel.getEmployeeId());
+        jpaEntity.setUserId(domainModel.getUserId());
         jpaEntity.setWeekStart(domainModel.getWeekStart());
         jpaEntity.setTotalHours(domainModel.getTotalHours());
         jpaEntity.setStatus(domainModel.getStatus().name());

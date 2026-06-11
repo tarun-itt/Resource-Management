@@ -1,69 +1,61 @@
 package com.prm.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 /**
- * JPA entity mapped to the "system_config" database table.
- * This is a single-row configuration table.
+ * JPA entity mapped to the "system_config" key-value table.
+ * Each configuration setting is a separate row identified by its key.
+ * Valid keys: llm_provider, llm_api_key, scheduler_interval_hours, max_weekly_hours.
  */
 @Entity
 @Table(name = "system_config")
 public class SystemConfigJpaEntity {
 
     @Id
-    private Integer id = 1;
+    @Column(length = 50)
+    private String key;
 
-    @Column(name = "llm_provider", length = 50)
-    private String llmProvider = "Gemini";
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String value;
 
-    @Column(name = "llm_api_key", length = 255)
-    private String llmApiKey;
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
-    @Column(name = "scheduler_interval_hours")
-    private Integer schedulerIntervalHours = 4;
-
-    @Column(name = "max_weekly_hours")
-    private Integer maxWeeklyHours = 40;
+    @Column(name = "updated_by")
+    private Integer updatedBy;
 
     // ── Getters and Setters ─────────────────────────────────────
 
-    public Integer getId() {
-        return id;
+    public String getKey() {
+        return key;
     }
 
-    public void setId(Integer id) {
-        this.id = id;
+    public void setKey(String key) {
+        this.key = key;
     }
 
-    public String getLlmProvider() {
-        return llmProvider;
+    public String getValue() {
+        return value;
     }
 
-    public void setLlmProvider(String llmProvider) {
-        this.llmProvider = llmProvider;
+    public void setValue(String value) {
+        this.value = value;
     }
 
-    public String getLlmApiKey() {
-        return llmApiKey;
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 
-    public void setLlmApiKey(String llmApiKey) {
-        this.llmApiKey = llmApiKey;
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
-    public Integer getSchedulerIntervalHours() {
-        return schedulerIntervalHours;
+    public Integer getUpdatedBy() {
+        return updatedBy;
     }
 
-    public void setSchedulerIntervalHours(Integer schedulerIntervalHours) {
-        this.schedulerIntervalHours = schedulerIntervalHours;
-    }
-
-    public Integer getMaxWeeklyHours() {
-        return maxWeeklyHours;
-    }
-
-    public void setMaxWeeklyHours(Integer maxWeeklyHours) {
-        this.maxWeeklyHours = maxWeeklyHours;
+    public void setUpdatedBy(Integer updatedBy) {
+        this.updatedBy = updatedBy;
     }
 }

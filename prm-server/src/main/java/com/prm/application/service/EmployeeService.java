@@ -88,9 +88,10 @@ public class EmployeeService {
 
     /**
      * Get the employee profile linked to a specific user account.
+     * userId IS the primary key of resource_profiles, so this is the same as findById.
      */
     public Employee getEmployeeByUserId(Integer userId) {
-        return employeeRepository.findByUserId(userId)
+        return employeeRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee profile", "userId=" + userId));
     }
 
@@ -138,7 +139,7 @@ public class EmployeeService {
 
         // End all active allocations for this employee.
         LocalDate today = LocalDate.now();
-        allocationRepository.findActiveByEmployeeId(employeeId).forEach(allocation -> {
+        allocationRepository.findActiveByUserId(employeeId).forEach(allocation -> {
             allocation.setActive(false);
             if (allocation.getToDate().isAfter(today)) {
                 allocation.setToDate(today);
@@ -186,7 +187,7 @@ public class EmployeeService {
         // Ensure the employee exists first
         employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
-        return employeeSkillRepository.findByEmployeeId(employeeId);
+        return employeeSkillRepository.findByUserId(employeeId);
     }
 
     /**
@@ -232,7 +233,7 @@ public class EmployeeService {
         // (employee_id, skill_id) is new, or an UPDATE when it already exists.
         // Setting active=true handles the case where the skill was previously removed.
         EmployeeSkill employeeSkill = new EmployeeSkill();
-        employeeSkill.setEmployeeId(employeeId);
+        employeeSkill.setUserId(employeeId);
         employeeSkill.setSkillId(skill.getSkillId());
         employeeSkill.setSkillName(skill.getName());
         employeeSkill.setSkillCategory(skill.getCategory().name());
@@ -250,11 +251,11 @@ public class EmployeeService {
         employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
-        if (!employeeSkillRepository.existsByEmployeeIdAndSkillId(employeeId, skillId)) {
+        if (!employeeSkillRepository.existsByUserIdAndSkillId(employeeId, skillId)) {
             throw new ResourceNotFoundException("Skill assignment",
                     "employeeId=" + employeeId + ", skillId=" + skillId);
         }
 
-        employeeSkillRepository.softDeleteByEmployeeIdAndSkillId(employeeId, skillId);
+        employeeSkillRepository.softDeleteByUserIdAndSkillId(employeeId, skillId);
     }
 }

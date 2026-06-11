@@ -12,7 +12,10 @@ import java.util.List;
  */
 public class Employee {
 
-    private Integer employeeId;
+    /**
+     * The user ID — this is also the primary key of resource_profiles.
+     * There is no separate "employee id" anymore; the user's own ID identifies them.
+     */
     private Integer userId;
     private Integer managerId;
     private String fullName;
@@ -26,9 +29,8 @@ public class Employee {
     public Employee() {
     }
 
-    public Employee(Integer employeeId, Integer userId, Integer managerId, String fullName, String email,
+    public Employee(Integer userId, Integer managerId, String fullName, String email,
                     String department, String designation, EmployeeStatus status, boolean active) {
-        this.employeeId = employeeId;
         this.userId = userId;
         this.managerId = managerId;
         this.fullName = fullName;
@@ -37,14 +39,6 @@ public class Employee {
         this.designation = designation;
         this.status = status;
         this.active = active;
-    }
-
-    public Integer getEmployeeId() {
-        return employeeId;
-    }
-
-    public void setEmployeeId(Integer employeeId) {
-        this.employeeId = employeeId;
     }
 
     public Integer getUserId() {

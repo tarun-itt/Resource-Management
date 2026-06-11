@@ -16,60 +16,43 @@ import java.util.Optional;
 @Repository
 public interface TimesheetSpringDataRepository extends JpaRepository<TimesheetJpaEntity, Integer> {
 
-    @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries WHERE t.employeeId = :employeeId")
-    List<TimesheetJpaEntity> findByEmployeeId(@Param("employeeId") Integer employeeId);
+    @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries WHERE t.userId = :userId")
+    List<TimesheetJpaEntity> findByUserId(@Param("userId") Integer userId);
 
-    Optional<TimesheetJpaEntity> findByEmployeeIdAndWeekStart(Integer employeeId, LocalDate weekStart);
+    Optional<TimesheetJpaEntity> findByUserIdAndWeekStart(Integer userId, LocalDate weekStart);
 
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries " +
-           "WHERE t.employeeId = :employeeId AND t.weekStart = :weekStart")
-    Optional<TimesheetJpaEntity> findByEmployeeIdAndWeekStartWithEntries(
-            @Param("employeeId") Integer employeeId,
+           "WHERE t.userId = :userId AND t.weekStart = :weekStart")
+    Optional<TimesheetJpaEntity> findByUserIdAndWeekStartWithEntries(
+            @Param("userId") Integer userId,
             @Param("weekStart") LocalDate weekStart);
 
-    boolean existsByEmployeeIdAndWeekStart(Integer employeeId, LocalDate weekStart);
+    boolean existsByUserIdAndWeekStart(Integer userId, LocalDate weekStart);
 
-    /**
-     * Find timesheets for a specific week where the employee is allocated
-     * to at least one project managed by the given manager.
-     */
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries " +
            "WHERE t.weekStart = :weekStart " +
-           "  AND t.employeeId IN (" +
-           "    SELECT DISTINCT allocation.employeeId " +
-           "    FROM AllocationJpaEntity allocation " +
-           "    JOIN ProjectJpaEntity project ON allocation.projectId = project.id " +
-           "    WHERE project.managerId = :managerId " +
-           "      AND allocation.isActive = true)")
+           "  AND t.userId IN (" +
+           "    SELECT DISTINCT a.userId " +
+           "    FROM AllocationJpaEntity a " +
+           "    JOIN ProjectJpaEntity p ON a.projectId = p.id " +
+           "    WHERE p.managerId = :managerId " +
+           "      AND a.isActive = true)")
     List<TimesheetJpaEntity> findByManagerIdAndWeekStart(
             @Param("managerId") Integer managerId,
             @Param("weekStart") LocalDate weekStart);
 
-    /**
-     * Find timesheets for a set of employees for a specific week.
-     * Used for the Manager's team timesheets view.
-     * JOIN FETCH entries to avoid LazyInitializationException when mapper reads them.
-     */
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries " +
-           "WHERE t.employeeId IN :employeeIds AND t.weekStart = :weekStart")
-    List<TimesheetJpaEntity> findByEmployeeIdInAndWeekStart(
-            @Param("employeeIds") List<Integer> employeeIds,
+           "WHERE t.userId IN :userIds AND t.weekStart = :weekStart")
+    List<TimesheetJpaEntity> findByUserIdInAndWeekStart(
+            @Param("userIds") List<Integer> userIds,
             @Param("weekStart") LocalDate weekStart);
 
-    /**
-     * Find all timesheets for an employee submitted on or after the given date.
-     * Used to aggregate recent activity tags for the dashboard drill-down.
-     */
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries " +
-           "WHERE t.employeeId = :employeeId AND t.weekStart >= :since")
-    List<TimesheetJpaEntity> findByEmployeeIdAndWeekStartGreaterThanEqual(
-            @Param("employeeId") Integer employeeId,
+           "WHERE t.userId = :userId AND t.weekStart >= :since")
+    List<TimesheetJpaEntity> findByUserIdAndWeekStartGreaterThanEqual(
+            @Param("userId") Integer userId,
             @Param("since") LocalDate since);
 
-    /**
-     * Find all timesheets for a specific week (across all employees).
-     * Used by the scheduler to determine who submitted vs. missed.
-     */
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries " +
            "WHERE t.weekStart = :weekStart")
     List<TimesheetJpaEntity> findByWeekStart(@Param("weekStart") LocalDate weekStart);

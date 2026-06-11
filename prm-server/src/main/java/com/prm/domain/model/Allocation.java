@@ -14,20 +14,23 @@ import java.time.LocalDate;
 public class Allocation {
 
     private Integer allocationId;
-    private Integer employeeId;
+    /** user_id of the resource being allocated (references users.id / resource_profiles.user_id). */
+    private Integer userId;
     private Integer projectId;
     private int utilisationPercentage;
     private LocalDate fromDate;
     private LocalDate toDate;
     private boolean active;
+    private Integer createdBy;
+    private java.time.LocalDateTime createdAt;
 
     public Allocation() {
     }
 
-    public Allocation(Integer allocationId, Integer employeeId, Integer projectId,
+    public Allocation(Integer allocationId, Integer userId, Integer projectId,
                       int utilisationPercentage, LocalDate fromDate, LocalDate toDate, boolean active) {
         this.allocationId = allocationId;
-        this.employeeId = employeeId;
+        this.userId = userId;
         this.projectId = projectId;
         this.utilisationPercentage = utilisationPercentage;
         this.fromDate = fromDate;
@@ -43,12 +46,24 @@ public class Allocation {
         this.allocationId = allocationId;
     }
 
-    public Integer getEmployeeId() {
-        return employeeId;
+    public Integer getUserId() {
+        return userId;
     }
 
-    public void setEmployeeId(Integer employeeId) {
-        this.employeeId = employeeId;
+    public void setUserId(Integer userId) {
+        this.userId = userId;
+    }
+
+    /** @deprecated use {@link #getUserId()} — retained for call-site compatibility during migration */
+    @Deprecated
+    public Integer getEmployeeId() {
+        return userId;
+    }
+
+    /** @deprecated use {@link #setUserId(Integer)} */
+    @Deprecated
+    public void setEmployeeId(Integer id) {
+        this.userId = id;
     }
 
     public Integer getProjectId() {
@@ -77,6 +92,22 @@ public class Allocation {
 
     public LocalDate getToDate() {
         return toDate;
+    }
+
+    public Integer getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Integer createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public java.time.LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(java.time.LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 
     public void setToDate(LocalDate toDate) {

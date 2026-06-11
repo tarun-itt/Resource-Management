@@ -38,15 +38,15 @@ public class TimesheetRepositoryAdapter implements TimesheetRepository {
     }
 
     @Override
-    public List<Timesheet> findByEmployeeId(Integer employeeId) {
-        return springDataRepository.findByEmployeeId(employeeId).stream()
+    public List<Timesheet> findByUserId(Integer userId) {
+        return springDataRepository.findByUserId(userId).stream()
                 .map(TimesheetMapper::toDomain)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public Optional<Timesheet> findByEmployeeIdAndWeekStart(Integer employeeId, LocalDate weekStart) {
-        return springDataRepository.findByEmployeeIdAndWeekStartWithEntries(employeeId, weekStart)
+    public Optional<Timesheet> findByUserIdAndWeekStart(Integer userId, LocalDate weekStart) {
+        return springDataRepository.findByUserIdAndWeekStartWithEntries(userId, weekStart)
                 .map(TimesheetMapper::toDomain);
     }
 
@@ -58,24 +58,23 @@ public class TimesheetRepositoryAdapter implements TimesheetRepository {
     }
 
     @Override
-    public boolean existsByEmployeeIdAndWeekStart(Integer employeeId, LocalDate weekStart) {
-        return springDataRepository.existsByEmployeeIdAndWeekStart(employeeId, weekStart);
+    public boolean existsByUserIdAndWeekStart(Integer userId, LocalDate weekStart) {
+        return springDataRepository.existsByUserIdAndWeekStart(userId, weekStart);
     }
 
     @Override
-    public List<Timesheet> findByEmployeeIdsAndWeekStart(List<Integer> employeeIds, LocalDate weekStart) {
-        if (employeeIds.isEmpty()) {
+    public List<Timesheet> findByUserIdsAndWeekStart(List<Integer> userIds, LocalDate weekStart) {
+        if (userIds.isEmpty()) {
             return new ArrayList<>();
         }
-        return springDataRepository.findByEmployeeIdInAndWeekStart(employeeIds, weekStart).stream()
+        return springDataRepository.findByUserIdInAndWeekStart(userIds, weekStart).stream()
                 .map(TimesheetMapper::toDomain)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<Timesheet> findByEmployeeIdSince(Integer employeeId, LocalDate since) {
-        return springDataRepository.findByEmployeeIdAndWeekStartGreaterThanEqual(employeeId, since)
-                .stream()
+    public List<Timesheet> findByUserIdSince(Integer userId, LocalDate since) {
+        return springDataRepository.findByUserIdAndWeekStartGreaterThanEqual(userId, since).stream()
                 .map(TimesheetMapper::toDomain)
                 .collect(Collectors.toList());
     }

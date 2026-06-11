@@ -68,16 +68,16 @@ public class ManagerTimesheetService {
 		}
 
 		List<Integer> employeeIds = teamMembers.stream()
-				.map(Employee::getEmployeeId)
+				.map(Employee::getUserId)
 				.collect(Collectors.toList());
 
 		Map<Integer, Employee> employeeById = teamMembers.stream()
-				.collect(Collectors.toMap(Employee::getEmployeeId, e -> e));
+				.collect(Collectors.toMap(Employee::getUserId, e -> e));
 
-		List<Timesheet> submitted = timesheetRepository.findByEmployeeIdsAndWeekStart(
+		List<Timesheet> submitted = timesheetRepository.findByUserIdsAndWeekStart(
 				employeeIds, resolvedWeekStart);
 		Set<Integer> employeesWithTimesheets = submitted.stream()
-				.map(Timesheet::getEmployeeId)
+				.map(Timesheet::getUserId)
 				.collect(Collectors.toSet());
 
 		List<TeamTimesheetEntry> result = new ArrayList<>();
@@ -117,7 +117,7 @@ public class ManagerTimesheetService {
 		}
 
 		Optional<Timesheet> timesheetOpt = timesheetRepository
-				.findByEmployeeIdAndWeekStart(employeeId, resolvedWeekStart);
+				.findByUserIdAndWeekStart(employeeId, resolvedWeekStart);
 
 		if (timesheetOpt.isPresent()) {
 			return buildTimesheetResponse(timesheetOpt.get(), employee.getFullName());
@@ -133,7 +133,7 @@ public class ManagerTimesheetService {
 			Map<Integer, Employee> employeeById, LocalDate weekStart) {
 		List<TeamTimesheetEntry> entries = new ArrayList<>();
 		for (Timesheet timesheet : timesheets) {
-			Employee employee = employeeById.get(timesheet.getEmployeeId());
+			Employee employee = employeeById.get(timesheet.getUserId());
 			for (TimesheetEntry timesheetEntry : timesheet.getEntries()) {
 				entries.add(buildSubmittedEntry(timesheet, timesheetEntry, employee, weekStart));
 			}
@@ -144,7 +144,7 @@ public class ManagerTimesheetService {
 	private TeamTimesheetEntry buildSubmittedEntry(Timesheet timesheet, TimesheetEntry entry,
 			Employee employee, LocalDate weekStart) {
 		TeamTimesheetEntry row = new TeamTimesheetEntry();
-		row.setEmployeeId(employee.getEmployeeId());
+			row.setEmployeeId(employee.getUserId());
 		row.setEmployeeName(employee.getFullName());
 		row.setProjectId(entry.getProjectId());
 		row.setProjectName(resolveProjectName(entry.getProjectId()));
@@ -161,11 +161,11 @@ public class ManagerTimesheetService {
 		List<TeamTimesheetEntry> entries = new ArrayList<>();
 
 		for (Employee employee : teamMembers) {
-			if (employeesWithTimesheets.contains(employee.getEmployeeId())) {
+			if (employeesWithTimesheets.contains(employee.getUserId())) {
 				continue;
 			}
 			List<Allocation> weeklyAllocations = allocationRepository
-					.findActiveByEmployeeId(employee.getEmployeeId())
+					.findActiveByUserId(employee.getUserId())
 					.stream()
 					.filter(a -> isAllocationActiveInWeek(a, weekStart, weekEnd))
 					.collect(Collectors.toList());
@@ -180,7 +180,7 @@ public class ManagerTimesheetService {
 	private TeamTimesheetEntry buildMissedEntry(Employee employee, Allocation allocation,
 			LocalDate weekStart) {
 		TeamTimesheetEntry row = new TeamTimesheetEntry();
-		row.setEmployeeId(employee.getEmployeeId());
+		row.setEmployeeId(employee.getUserId());
 		row.setEmployeeName(employee.getFullName());
 		row.setProjectId(allocation.getProjectId());
 		row.setProjectName(resolveProjectName(allocation.getProjectId()));
@@ -204,7 +204,7 @@ public class ManagerTimesheetService {
 	private TimesheetResponse buildTimesheetResponse(Timesheet timesheet, String employeeName) {
 		TimesheetResponse response = new TimesheetResponse();
 		response.setTimesheetId(timesheet.getTimesheetId());
-		response.setEmployeeId(timesheet.getEmployeeId());
+		response.setEmployeeId(timesheet.getUserId());
 		response.setEmployeeName(employeeName);
 		response.setWeekStart(timesheet.getWeekStart());
 		response.setTotalHours(timesheet.getTotalHours());
@@ -226,7 +226,7 @@ public class ManagerTimesheetService {
 
 	private TimesheetResponse buildMissedTimesheetResponse(Employee employee, LocalDate weekStart) {
 		TimesheetResponse response = new TimesheetResponse();
-		response.setEmployeeId(employee.getEmployeeId());
+		response.setEmployeeId(employee.getUserId());
 		response.setEmployeeName(employee.getFullName());
 		response.setWeekStart(weekStart);
 		response.setTotalHours(0);

@@ -9,7 +9,8 @@ import com.prm.domain.model.enums.ProficiencyLevel;
  */
 public class EmployeeSkill {
 
-    private Integer employeeId;
+    /** user_id of the resource who has this skill (references users.id / user_skills.user_id). */
+    private Integer userId;
     private Integer skillId;
     private String skillName;
     private String skillCategory;
@@ -19,9 +20,9 @@ public class EmployeeSkill {
     public EmployeeSkill() {
     }
 
-    public EmployeeSkill(Integer employeeId, Integer skillId, String skillName,
+    public EmployeeSkill(Integer userId, Integer skillId, String skillName,
                          String skillCategory, ProficiencyLevel proficiencyLevel) {
-        this.employeeId = employeeId;
+        this.userId = userId;
         this.skillId = skillId;
         this.skillName = skillName;
         this.skillCategory = skillCategory;
@@ -29,12 +30,24 @@ public class EmployeeSkill {
         this.active = true;
     }
 
-    public Integer getEmployeeId() {
-        return employeeId;
+    public Integer getUserId() {
+        return userId;
     }
 
-    public void setEmployeeId(Integer employeeId) {
-        this.employeeId = employeeId;
+    public void setUserId(Integer userId) {
+        this.userId = userId;
+    }
+
+    /** @deprecated use {@link #getUserId()} */
+    @Deprecated
+    public Integer getEmployeeId() {
+        return userId;
+    }
+
+    /** @deprecated use {@link #setUserId(Integer)} */
+    @Deprecated
+    public void setEmployeeId(Integer id) {
+        this.userId = id;
     }
 
     public Integer getSkillId() {

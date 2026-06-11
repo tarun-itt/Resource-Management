@@ -2,11 +2,11 @@ package com.prm.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * JPA entity mapped to the "users" database table.
- * This class belongs to the infrastructure layer and is never
- * exposed to the domain or application layers directly.
  */
 @Entity
 @Table(name = "users")
@@ -28,22 +28,48 @@ public class UserJpaEntity {
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
-    @Column(nullable = false, length = 20)
-    private String role;
+    @Column(name = "department_id")
+    private Integer departmentId;
+
+    /** Eagerly loaded department for name resolution. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "department_id", referencedColumnName = "id", insertable = false, updatable = false)
+    private DepartmentJpaEntity department;
+
+    @Column(name = "designation", length = 50)
+    private String designation;
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
-    @Column(name = "force_password_change", nullable = false)
-    private Boolean forcePasswordChange = true;
+    /**
+     * Password expiry timestamp. Set to NOW() on creation to force a change.
+     * Set to far future after the user changes their password.
+     */
+    @Column(name = "password_expires_at", nullable = false)
+    private LocalDateTime passwordExpiresAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
     protected void setCreationTimestamp() {
-        this.createdAt = LocalDateTime.now();
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+        // Ensure new users are always forced to change their password on first login
+        if (this.passwordExpiresAt == null) {
+            this.passwordExpiresAt = LocalDateTime.now();
+        }
     }
+
+    /**
+     * Eagerly loaded role assignments. A user typically has exactly one role in PRM.
+     * Loaded via the user_roles join table.
+     */
+    @OneToMany(fetch = FetchType.EAGER)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", insertable = false, updatable = false)
+    private List<UserRoleJpaEntity> userRoles = new ArrayList<>();
 
     // ── Getters and Setters ─────────────────────────────────────
 
@@ -87,12 +113,28 @@ public class UserJpaEntity {
         this.fullName = fullName;
     }
 
-    public String getRole() {
-        return role;
+    public Integer getDepartmentId() {
+        return departmentId;
     }
 
-    public void setRole(String role) {
-        this.role = role;
+    public void setDepartmentId(Integer departmentId) {
+        this.departmentId = departmentId;
+    }
+
+    public DepartmentJpaEntity getDepartment() {
+        return department;
+    }
+
+    public void setDepartment(DepartmentJpaEntity department) {
+        this.department = department;
+    }
+
+    public String getDesignation() {
+        return designation;
+    }
+
+    public void setDesignation(String designation) {
+        this.designation = designation;
     }
 
     public Boolean getIsActive() {
@@ -103,12 +145,12 @@ public class UserJpaEntity {
         this.isActive = isActive;
     }
 
-    public Boolean getForcePasswordChange() {
-        return forcePasswordChange;
+    public LocalDateTime getPasswordExpiresAt() {
+        return passwordExpiresAt;
     }
 
-    public void setForcePasswordChange(Boolean forcePasswordChange) {
-        this.forcePasswordChange = forcePasswordChange;
+    public void setPasswordExpiresAt(LocalDateTime passwordExpiresAt) {
+        this.passwordExpiresAt = passwordExpiresAt;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -117,5 +159,13 @@ public class UserJpaEntity {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public List<UserRoleJpaEntity> getUserRoles() {
+        return userRoles;
+    }
+
+    public void setUserRoles(List<UserRoleJpaEntity> userRoles) {
+        this.userRoles = userRoles;
     }
 }

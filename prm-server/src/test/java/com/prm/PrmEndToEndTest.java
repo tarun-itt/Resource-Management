@@ -80,37 +80,43 @@ class PrmEndToEndTest {
 
     @BeforeAll
     void insertTestData() {
-        // Test admin user (force_password_change=FALSE so login works directly)
+        // Test admin user — password_expires_at far in the future so login works directly
         testAdminUserId = jdbc.queryForObject(
-                "INSERT INTO users (username, email, password_hash, full_name, role, is_active, force_password_change, created_at) " +
-                "VALUES (?, ?, ?, ?, 'ADMIN', TRUE, FALSE, NOW()) RETURNING id",
+                "INSERT INTO users (username, email, password_hash, full_name, is_active, created_at, password_expires_at) " +
+                "VALUES (?, ?, ?, ?, TRUE, NOW(), '2999-12-31'::TIMESTAMP) RETURNING id",
                 Integer.class,
                 "t_adm_" + SUFFIX, "tadm" + SUFFIX + "@prm.test", PW_HASH,
                 "Test Admin " + SUFFIX);
+        jdbc.update("INSERT INTO user_roles (user_id, role_id, granted_at) " +
+                "VALUES (?, (SELECT id FROM roles WHERE name = 'ADMIN'), NOW())", testAdminUserId);
 
-        // Test manager user (force_password_change=FALSE so login works directly)
+        // Test manager user
         testManagerUserId = jdbc.queryForObject(
-                "INSERT INTO users (username, email, password_hash, full_name, role, is_active, force_password_change, created_at) " +
-                "VALUES (?, ?, ?, ?, 'MANAGER', TRUE, FALSE, NOW()) RETURNING id",
+                "INSERT INTO users (username, email, password_hash, full_name, is_active, created_at, password_expires_at) " +
+                "VALUES (?, ?, ?, ?, TRUE, NOW(), '2999-12-31'::TIMESTAMP) RETURNING id",
                 Integer.class,
                 "t_mgr_" + SUFFIX, "tmgr" + SUFFIX + "@prm.test", PW_HASH,
                 "Test Manager " + SUFFIX);
+        jdbc.update("INSERT INTO user_roles (user_id, role_id, granted_at) " +
+                "VALUES (?, (SELECT id FROM roles WHERE name = 'MANAGER'), NOW())", testManagerUserId);
 
         // Test employee user
         testEmployeeUserId = jdbc.queryForObject(
-                "INSERT INTO users (username, email, password_hash, full_name, role, is_active, force_password_change, created_at) " +
-                "VALUES (?, ?, ?, ?, 'EMPLOYEE', TRUE, FALSE, NOW()) RETURNING id",
+                "INSERT INTO users (username, email, password_hash, full_name, is_active, created_at, password_expires_at) " +
+                "VALUES (?, ?, ?, ?, TRUE, NOW(), '2999-12-31'::TIMESTAMP) RETURNING id",
                 Integer.class,
                 "t_emp_" + SUFFIX, "temp" + SUFFIX + "@prm.test", PW_HASH,
                 "Test Employee " + SUFFIX);
+        jdbc.update("INSERT INTO user_roles (user_id, role_id, granted_at) " +
+                "VALUES (?, (SELECT id FROM roles WHERE name = 'EMPLOYEE'), NOW())", testEmployeeUserId);
 
-        // Employee profile for the test employee, managed by the test manager
-        testEmployeeProfileId = jdbc.queryForObject(
-                "INSERT INTO employees (user_id, full_name, email, department, designation, status, is_active, manager_id) " +
-                "VALUES (?, ?, ?, 'Engineering', 'Java Developer', 'BENCH', TRUE, ?) RETURNING id",
-                Integer.class,
-                testEmployeeUserId, "Test Employee " + SUFFIX,
-                "temp" + SUFFIX + "@prm.test", testManagerUserId);
+        // resource_profiles entry for the test employee (managed by the test manager)
+        // In the new schema, userId IS the profile id
+        jdbc.update(
+                "INSERT INTO resource_profiles (user_id, manager_id, availability_status, availability_updated_at) " +
+                "VALUES (?, ?, 'BENCH', NOW())",
+                testEmployeeUserId, testManagerUserId);
+        testEmployeeProfileId = testEmployeeUserId;  // userId == profileId in new schema
 
         // Test project owned by the test manager
         testProjectId = jdbc.queryForObject(
@@ -129,25 +135,21 @@ class PrmEndToEndTest {
     void cleanUpTestData() {
         if (testEmployeeProfileId != null) {
             jdbc.update("DELETE FROM timesheet_entries WHERE timesheet_id IN " +
-                        "(SELECT id FROM timesheets WHERE employee_id = ?)", testEmployeeProfileId);
-            jdbc.update("DELETE FROM timesheets WHERE employee_id = ?", testEmployeeProfileId);
-            jdbc.update("DELETE FROM allocations WHERE employee_id = ?", testEmployeeProfileId);
+                        "(SELECT id FROM timesheets WHERE user_id = ?)", testEmployeeProfileId);
+            jdbc.update("DELETE FROM timesheets WHERE user_id = ?", testEmployeeProfileId);
+            jdbc.update("DELETE FROM allocations WHERE user_id = ?", testEmployeeProfileId);
+            jdbc.update("DELETE FROM resource_profiles WHERE user_id = ?", testEmployeeProfileId);
         }
         if (testProjectId != null) {
             jdbc.update("DELETE FROM milestones WHERE project_id = ?", testProjectId);
             jdbc.update("DELETE FROM projects WHERE id = ?", testProjectId);
         }
-        if (testEmployeeProfileId != null) {
-            jdbc.update("DELETE FROM employees WHERE id = ?", testEmployeeProfileId);
-        }
-        if (testManagerUserId != null) {
-            jdbc.update("DELETE FROM users WHERE id = ?", testManagerUserId);
-        }
-        if (testEmployeeUserId != null) {
-            jdbc.update("DELETE FROM users WHERE id = ?", testEmployeeUserId);
-        }
-        if (testAdminUserId != null) {
-            jdbc.update("DELETE FROM users WHERE id = ?", testAdminUserId);
+        // Delete user_roles before users (FK constraint)
+        for (Integer uid : new Integer[]{testEmployeeUserId, testManagerUserId, testAdminUserId}) {
+            if (uid != null) {
+                jdbc.update("DELETE FROM user_roles WHERE user_id = ?", uid);
+                jdbc.update("DELETE FROM users WHERE id = ?", uid);
+            }
         }
     }
 
@@ -223,6 +225,8 @@ class PrmEndToEndTest {
 
         // Clean up this API-created user after assertion
         Integer createdId = (Integer) created.get("id");
+        jdbc.update("DELETE FROM user_roles WHERE user_id = ?", createdId);
+        jdbc.update("DELETE FROM resource_profiles WHERE user_id = ?", createdId);
         jdbc.update("DELETE FROM users WHERE id = ?", createdId);
     }
 
@@ -254,7 +258,10 @@ class PrmEndToEndTest {
         assertThat((Boolean) created.get("forcePasswordChange")).isTrue();
 
         // Clean up
-        jdbc.update("DELETE FROM users WHERE id = ?", (Integer) created.get("id"));
+        Integer createdId = (Integer) created.get("id");
+        jdbc.update("DELETE FROM user_roles WHERE user_id = ?", createdId);
+        jdbc.update("DELETE FROM resource_profiles WHERE user_id = ?", createdId);
+        jdbc.update("DELETE FROM users WHERE id = ?", createdId);
     }
 
     // ── T4: Admin creates project via API ──────────────────────────────────

@@ -260,7 +260,7 @@ class EmployeeStatusSchedulerTest {
 
 	private Employee buildEmployee(int employeeId, EmployeeStatus status) {
 		Employee employee = new Employee();
-		employee.setEmployeeId(employeeId);
+		employee.setUserId(employeeId);
 		employee.setFullName("Employee " + employeeId);
 		employee.setStatus(status);
 		employee.setActive(true);

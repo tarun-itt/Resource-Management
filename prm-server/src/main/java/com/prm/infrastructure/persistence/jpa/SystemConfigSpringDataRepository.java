@@ -5,8 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 /**
- * Spring Data JPA repository for the single-row system_config table.
+ * Spring Data JPA repository for the system_config key-value table.
  */
 @Repository
-public interface SystemConfigSpringDataRepository extends JpaRepository<SystemConfigJpaEntity, Integer> {
+public interface SystemConfigSpringDataRepository extends JpaRepository<SystemConfigJpaEntity, String> {
 }

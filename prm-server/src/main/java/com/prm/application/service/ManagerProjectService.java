@@ -175,7 +175,7 @@ public class ManagerProjectService {
 
 		for (AllocationResponse allocation : allocations) {
 			Optional<Timesheet> lastWeekTimesheet =
-					timesheetRepository.findByEmployeeIdAndWeekStart(allocation.getEmployeeId(), lastWeekStart);
+					timesheetRepository.findByUserIdAndWeekStart(allocation.getEmployeeId(), lastWeekStart);
 			if (lastWeekTimesheet.isEmpty()) {
 				flags.add(allocation.getEmployeeName() + " did not submit a timesheet last week");
 				continue;

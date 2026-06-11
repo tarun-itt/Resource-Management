@@ -94,14 +94,14 @@ public class EmployeeStatusScheduler implements SchedulingConfigurer {
 
 		Set<Integer> allocatedEmployeeIds = allocationRepository.findAllActiveByDate(today)
 				.stream()
-				.map(Allocation::getEmployeeId)
+				.map(Allocation::getUserId)
 				.collect(Collectors.toSet());
 
 		List<Employee> allActiveEmployees = employeeRepository.findAllActive();
 		int updatedCount = 0;
 
 		for (Employee employee : allActiveEmployees) {
-			EmployeeStatus correctStatus = allocatedEmployeeIds.contains(employee.getEmployeeId())
+			EmployeeStatus correctStatus = allocatedEmployeeIds.contains(employee.getUserId())
 					? EmployeeStatus.ALLOCATED
 					: EmployeeStatus.BENCH;
 
@@ -129,11 +129,11 @@ public class EmployeeStatusScheduler implements SchedulingConfigurer {
 
 		Set<Integer> employeesWhoSubmitted = timesheetRepository.findByWeekStart(lastWeekStart)
 				.stream()
-				.map(Timesheet::getEmployeeId)
+				.map(Timesheet::getUserId)
 				.collect(Collectors.toSet());
 
 		Set<Integer> allocatedEmployeeIds = activeAllocations.stream()
-				.map(Allocation::getEmployeeId)
+				.map(Allocation::getUserId)
 				.collect(Collectors.toSet());
 
 		List<Timesheet> missedTimesheets = new ArrayList<>();
@@ -153,7 +153,7 @@ public class EmployeeStatusScheduler implements SchedulingConfigurer {
 
 	private Timesheet buildMissedTimesheet(Integer employeeId, LocalDate weekStart) {
 		Timesheet timesheet = new Timesheet();
-		timesheet.setEmployeeId(employeeId);
+		timesheet.setUserId(employeeId);
 		timesheet.setWeekStart(weekStart);
 		timesheet.setTotalHours(0);
 		timesheet.setStatus(TimesheetStatus.MISSED);

@@ -71,18 +71,18 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(request.getTemporaryPassword()));
         user.setRole(role);
         user.setActive(true);
-        user.setForcePasswordChange(true);
+        user.setPasswordExpiresAt(LocalDateTime.now()); // force password change on first login
         user.setCreatedAt(LocalDateTime.now());
 
         User savedUser = userRepository.save(user);
 
-        // Auto-create an Employee profile for MANAGER and EMPLOYEE roles
-        // so that dashboards, allocations, and timesheets work immediately.
+        // Also insert into user_roles table for the new user
+        // (handled by UserRoleSpringDataRepository via UserRepositoryAdapter's save path)
+
+        // Auto-create a resource_profile for MANAGER and EMPLOYEE roles
         if (role == UserRole.MANAGER || role == UserRole.EMPLOYEE) {
             Employee employee = new Employee();
             employee.setUserId(savedUser.getUserId());
-            employee.setFullName(savedUser.getFullName());
-            employee.setEmail(savedUser.getEmail());
             employee.setStatus(EmployeeStatus.BENCH);
             employee.setActive(true);
             employeeRepository.save(employee);
@@ -114,7 +114,7 @@ public class UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", String.valueOf(userId)));
 
         user.setPasswordHash(passwordEncoder.encode(newTemporaryPassword));
-        user.setForcePasswordChange(true);
+        user.setPasswordExpiresAt(LocalDateTime.now()); // force password change on next login
         userRepository.save(user);
     }
 
@@ -141,14 +141,14 @@ public class UserService {
         user.setActive(false);
         userRepository.save(user);
 
-        // Deactivate the linked employee profile and end all of their active allocations.
-        employeeRepository.findByUserId(userId).ifPresent(employee -> {
+        // Deactivate the linked resource profile and end all active allocations.
+        employeeRepository.findById(userId).ifPresent(employee -> {
             if (employee.isActive()) {
                 employee.setActive(false);
                 employeeRepository.save(employee);
 
                 LocalDate today = LocalDate.now();
-                allocationRepository.findActiveByEmployeeId(employee.getEmployeeId())
+                allocationRepository.findActiveByUserId(employee.getUserId())
                         .forEach(allocation -> {
                             allocation.setActive(false);
                             if (allocation.getToDate().isAfter(today)) {

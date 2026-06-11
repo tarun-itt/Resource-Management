@@ -12,6 +12,8 @@ import com.prm.infrastructure.security.JwtTokenProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 /**
  * Handles authentication and password management.
  * Covers login (Screen 1.1) and forced password change (Screen 1.2).
@@ -52,7 +54,7 @@ public class AuthService {
 
         String token = jwtTokenProvider.generateToken(
                 user.getUserId(), user.getUsername(), user.getRole().name(),
-                user.isForcePasswordChange());
+                user.isPasswordExpired());
 
         return new LoginResponse(
                 token,
@@ -60,7 +62,7 @@ public class AuthService {
                 user.getUsername(),
                 user.getFullName(),
                 user.getRole().name(),
-                user.isForcePasswordChange());
+                user.isPasswordExpired());
     }
 
     /**
@@ -78,11 +80,10 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", String.valueOf(userId)));
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        user.setForcePasswordChange(false);
+        // Set password_expires_at far into the future so the user is not forced to change again.
+        user.setPasswordExpiresAt(LocalDateTime.now().plusYears(100));
         userRepository.save(user);
 
-        // Issue a fresh token with forcePasswordChange=false so the client
-        // can immediately access protected endpoints without re-logging in.
         String freshToken = jwtTokenProvider.generateToken(
                 user.getUserId(), user.getUsername(), user.getRole().name(), false);
         return new LoginResponse(freshToken, user.getUserId(), user.getUsername(),

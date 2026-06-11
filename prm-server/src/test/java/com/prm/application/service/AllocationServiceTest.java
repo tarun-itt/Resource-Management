@@ -59,7 +59,7 @@ class AllocationServiceTest {
     @BeforeEach
     void setUpFixtures() {
         activeEmployee = new Employee(
-                EMP_ID, 1, 5,
+                EMP_ID, 5,
                 "Alice Dev", "alice@test.local",
                 "Engineering", "Java Developer",
                 EmployeeStatus.BENCH, true);

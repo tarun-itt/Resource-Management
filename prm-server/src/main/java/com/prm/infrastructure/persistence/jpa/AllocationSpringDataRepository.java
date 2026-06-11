@@ -15,46 +15,31 @@ import java.util.List;
 @Repository
 public interface AllocationSpringDataRepository extends JpaRepository<AllocationJpaEntity, Integer> {
 
-    List<AllocationJpaEntity> findByEmployeeIdAndIsActiveTrue(Integer employeeId);
+    List<AllocationJpaEntity> findByUserIdAndIsActiveTrue(Integer userId);
 
     List<AllocationJpaEntity> findByProjectIdAndIsActiveTrue(Integer projectId);
 
     List<AllocationJpaEntity> findByIsActiveTrue();
 
-    /**
-     * Sums the utilisation percentage of all active allocations for a given
-     * employee that overlap with the specified date range.
-     * Two date ranges overlap when: existing.fromDate <= newToDate AND existing.toDate >= newFromDate.
-     *
-     * @return the sum, or null if no overlapping allocations exist.
-     */
-    @Query("SELECT COALESCE(SUM(allocation.utilisationPercentage), 0) " +
-           "FROM AllocationJpaEntity allocation " +
-           "WHERE allocation.employeeId = :employeeId " +
-           "  AND allocation.isActive = true " +
-           "  AND allocation.fromDate <= :toDate " +
-           "  AND allocation.toDate >= :fromDate")
+    @Query("SELECT COALESCE(SUM(a.utilisationPercentage), 0) " +
+           "FROM AllocationJpaEntity a " +
+           "WHERE a.userId = :userId " +
+           "  AND a.isActive = true " +
+           "  AND a.fromDate <= :toDate " +
+           "  AND a.toDate >= :fromDate")
     Integer sumOverlappingUtilisation(
-            @Param("employeeId") Integer employeeId,
+            @Param("userId") Integer userId,
             @Param("fromDate") LocalDate fromDate,
             @Param("toDate") LocalDate toDate);
 
-    /**
-     * Find all allocations for an employee that overlapped with a date range,
-     * regardless of the isActive flag. Used for timesheet week validation.
-     */
     @Query("SELECT a FROM AllocationJpaEntity a " +
-           "WHERE a.employeeId = :employeeId " +
+           "WHERE a.userId = :userId " +
            "  AND a.fromDate <= :to AND a.toDate >= :from")
-    List<AllocationJpaEntity> findByEmployeeIdAndDateRange(
-            @Param("employeeId") Integer employeeId,
+    List<AllocationJpaEntity> findByUserIdAndDateRange(
+            @Param("userId") Integer userId,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
-    /**
-     * Find all active allocations that cover a specific date.
-     * Used by the scheduler to determine which employees are ALLOCATED vs BENCH.
-     */
     @Query("SELECT a FROM AllocationJpaEntity a " +
            "WHERE a.isActive = true " +
            "  AND a.fromDate <= :date AND a.toDate >= :date")

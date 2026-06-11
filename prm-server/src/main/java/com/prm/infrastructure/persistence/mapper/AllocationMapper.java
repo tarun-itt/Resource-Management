@@ -11,27 +11,31 @@ public final class AllocationMapper {
     private AllocationMapper() {
     }
 
-    public static Allocation toDomain(AllocationJpaEntity jpaEntity) {
+    public static Allocation toDomain(AllocationJpaEntity jpa) {
         Allocation allocation = new Allocation();
-        allocation.setAllocationId(jpaEntity.getId());
-        allocation.setEmployeeId(jpaEntity.getEmployeeId());
-        allocation.setProjectId(jpaEntity.getProjectId());
-        allocation.setUtilisationPercentage(jpaEntity.getUtilisationPercentage());
-        allocation.setFromDate(jpaEntity.getFromDate());
-        allocation.setToDate(jpaEntity.getToDate());
-        allocation.setActive(jpaEntity.getIsActive());
+        allocation.setAllocationId(jpa.getId());
+        allocation.setUserId(jpa.getUserId());
+        allocation.setProjectId(jpa.getProjectId());
+        allocation.setUtilisationPercentage(jpa.getUtilisationPercentage());
+        allocation.setFromDate(jpa.getFromDate());
+        allocation.setToDate(jpa.getToDate());
+        allocation.setActive(jpa.getIsActive());
+        allocation.setCreatedBy(jpa.getCreatedBy());
+        allocation.setCreatedAt(jpa.getCreatedAt());
         return allocation;
     }
 
-    public static AllocationJpaEntity toJpaEntity(Allocation domainModel) {
-        AllocationJpaEntity jpaEntity = new AllocationJpaEntity();
-        jpaEntity.setId(domainModel.getAllocationId());
-        jpaEntity.setEmployeeId(domainModel.getEmployeeId());
-        jpaEntity.setProjectId(domainModel.getProjectId());
-        jpaEntity.setUtilisationPercentage(domainModel.getUtilisationPercentage());
-        jpaEntity.setFromDate(domainModel.getFromDate());
-        jpaEntity.setToDate(domainModel.getToDate());
-        jpaEntity.setIsActive(domainModel.isActive());
-        return jpaEntity;
+    public static AllocationJpaEntity toJpaEntity(Allocation domain) {
+        AllocationJpaEntity jpa = new AllocationJpaEntity();
+        jpa.setId(domain.getAllocationId());
+        jpa.setUserId(domain.getUserId());
+        jpa.setProjectId(domain.getProjectId());
+        jpa.setUtilisationPercentage(domain.getUtilisationPercentage());
+        jpa.setFromDate(domain.getFromDate());
+        jpa.setToDate(domain.getToDate());
+        jpa.setIsActive(domain.isActive());
+        jpa.setCreatedBy(domain.getCreatedBy());
+        jpa.setCreatedAt(domain.getCreatedAt());
+        return jpa;
     }
 }

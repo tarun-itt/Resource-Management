@@ -79,7 +79,7 @@ class EmployeeTimesheetServiceTest {
 	@BeforeEach
 	void setUp() {
 		testEmployee = new Employee();
-		testEmployee.setEmployeeId(EMPLOYEE_ID);
+		testEmployee.setUserId(EMPLOYEE_ID);
 		testEmployee.setFullName("Ravi Kumar");
 		testEmployee.setStatus(EmployeeStatus.ALLOCATED);
 		testEmployee.setActive(true);
@@ -111,9 +111,9 @@ class EmployeeTimesheetServiceTest {
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(false);
-			when(allocationRepository.findByEmployeeIdOverlappingDates(
+			when(allocationRepository.findByUserIdOverlappingDates(
 					eq(EMPLOYEE_ID), any(), any())).thenReturn(List.of(testAllocation));
 			when(timesheetRepository.save(any())).thenReturn(saved);
 			when(projectRepository.findById(PROJECT_ID))
@@ -139,9 +139,9 @@ class EmployeeTimesheetServiceTest {
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(false);
-			when(allocationRepository.findByEmployeeIdOverlappingDates(
+			when(allocationRepository.findByUserIdOverlappingDates(
 					eq(EMPLOYEE_ID), any(), any())).thenReturn(List.of(testAllocation, allocation2));
 			when(timesheetRepository.save(any())).thenReturn(saved);
 			when(projectRepository.findById(anyInt())).thenReturn(Optional.empty());
@@ -186,7 +186,7 @@ class EmployeeTimesheetServiceTest {
 			SubmitTimesheetRequest request = buildRequest(LAST_MONDAY, PROJECT_ID, 10);
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(true);
 
 			assertThatThrownBy(() -> service.submitTimesheet(EMPLOYEE_ID, request))
@@ -204,10 +204,10 @@ class EmployeeTimesheetServiceTest {
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(false);
 			// Only testAllocation (PROJECT_ID=101) is returned — not 999
-			when(allocationRepository.findByEmployeeIdOverlappingDates(
+			when(allocationRepository.findByUserIdOverlappingDates(
 					eq(EMPLOYEE_ID), any(), any())).thenReturn(List.of(testAllocation));
 
 			assertThatThrownBy(() -> service.submitTimesheet(EMPLOYEE_ID, request))
@@ -223,9 +223,9 @@ class EmployeeTimesheetServiceTest {
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(false);
-			when(allocationRepository.findByEmployeeIdOverlappingDates(
+			when(allocationRepository.findByUserIdOverlappingDates(
 					eq(EMPLOYEE_ID), any(), any())).thenReturn(List.of(testAllocation));
 
 			assertThatThrownBy(() -> service.submitTimesheet(EMPLOYEE_ID, request))
@@ -246,9 +246,9 @@ class EmployeeTimesheetServiceTest {
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(false);
-			when(allocationRepository.findByEmployeeIdOverlappingDates(
+			when(allocationRepository.findByUserIdOverlappingDates(
 					eq(EMPLOYEE_ID), any(), any())).thenReturn(List.of(fullAlloc1, fullAlloc2));
 
 			assertThatThrownBy(() -> service.submitTimesheet(EMPLOYEE_ID, request))
@@ -264,9 +264,9 @@ class EmployeeTimesheetServiceTest {
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.empty());
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(false);
-			when(allocationRepository.findByEmployeeIdOverlappingDates(
+			when(allocationRepository.findByUserIdOverlappingDates(
 					eq(EMPLOYEE_ID), any(), any())).thenReturn(List.of(testAllocation));
 
 			assertThatThrownBy(() -> service.submitTimesheet(EMPLOYEE_ID, request))
@@ -300,9 +300,9 @@ class EmployeeTimesheetServiceTest {
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, LAST_MONDAY))
 					.thenReturn(false);
-			when(allocationRepository.findByEmployeeIdOverlappingDates(
+			when(allocationRepository.findByUserIdOverlappingDates(
 					eq(EMPLOYEE_ID), any(), any())).thenReturn(List.of(testAllocation));
 			when(timesheetRepository.save(any())).thenReturn(saved);
 			when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.empty());
@@ -330,7 +330,7 @@ class EmployeeTimesheetServiceTest {
 			Timesheet ts2 = buildSavedTimesheet(2, EMPLOYEE_ID, LAST_MONDAY.minusWeeks(1), 40);
 
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
-			when(timesheetRepository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(ts1, ts2));
+			when(timesheetRepository.findByUserId(EMPLOYEE_ID)).thenReturn(List.of(ts1, ts2));
 
 			List<TimesheetResponse> result = service.getMyTimesheets(EMPLOYEE_ID);
 
@@ -343,7 +343,7 @@ class EmployeeTimesheetServiceTest {
 		@DisplayName("returns empty list when employee has no timesheets")
 		void returnsEmptyListForNoTimesheets() {
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
-			when(timesheetRepository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(new ArrayList<>());
+			when(timesheetRepository.findByUserId(EMPLOYEE_ID)).thenReturn(new ArrayList<>());
 
 			assertThat(service.getMyTimesheets(EMPLOYEE_ID)).isEmpty();
 		}
@@ -400,7 +400,7 @@ class EmployeeTimesheetServiceTest {
 		@DisplayName("returns enriched allocations with project names")
 		void returnsAllocationWithProjectName() {
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
-			when(allocationRepository.findActiveByEmployeeId(EMPLOYEE_ID))
+			when(allocationRepository.findActiveByUserId(EMPLOYEE_ID))
 					.thenReturn(List.of(testAllocation));
 			when(projectRepository.findById(PROJECT_ID))
 					.thenReturn(Optional.of(buildProject(PROJECT_ID, "Alpha Portal")));
@@ -416,7 +416,7 @@ class EmployeeTimesheetServiceTest {
 		@DisplayName("returns empty list when employee has no active allocations")
 		void returnsEmptyListForBenchEmployee() {
 			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
-			when(allocationRepository.findActiveByEmployeeId(EMPLOYEE_ID))
+			when(allocationRepository.findActiveByUserId(EMPLOYEE_ID))
 					.thenReturn(new ArrayList<>());
 
 			assertThat(service.getMyAllocations(EMPLOYEE_ID)).isEmpty();
@@ -433,7 +433,7 @@ class EmployeeTimesheetServiceTest {
 		@DisplayName("returns hasPending=true with last week's start when timesheet is missing")
 		void returnsPendingWhenTimesheetMissing() {
 			LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
 					.thenReturn(false);
 
 			PendingTimesheetReminder reminder = service.getPendingReminder(EMPLOYEE_ID);
@@ -446,7 +446,7 @@ class EmployeeTimesheetServiceTest {
 		@DisplayName("returns hasPending=false with null date when timesheet is submitted")
 		void returnsNoPendingWhenTimesheetSubmitted() {
 			LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
-			when(timesheetRepository.existsByEmployeeIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
 					.thenReturn(true);
 
 			PendingTimesheetReminder reminder = service.getPendingReminder(EMPLOYEE_ID);

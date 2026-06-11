@@ -104,12 +104,10 @@ public class EmployeeController {
 	// ── Private Helpers ──────────────────────────────────────────────────
 
 	/**
-	 * Resolves the employee's internal profile ID from the JWT userId.
-	 * The JWT credential carries the userId; we look up the linked employee profile.
+	 * Resolves the employee's profile ID from the JWT userId.
+	 * userId IS the primary key of resource_profiles, so no lookup is needed.
 	 */
 	private Integer resolveEmployeeId(Authentication authentication) {
-		Integer userId = (Integer) authentication.getCredentials();
-		Employee employee = employeeService.getEmployeeByUserId(userId);
-		return employee.getEmployeeId();
+		return (Integer) authentication.getCredentials();
 	}
 }

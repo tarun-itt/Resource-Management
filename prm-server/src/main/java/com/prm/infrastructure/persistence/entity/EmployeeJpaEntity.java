@@ -3,9 +3,10 @@ package com.prm.infrastructure.persistence.entity;
 import jakarta.persistence.*;
 
 /**
- * JPA entity mapped to the "employees" database table.
+ * @deprecated Table 'employees' was dropped in V4 migration. Retained for reference only.
+ * Use {@link ResourceProfileJpaEntity} and {@link UserJpaEntity} instead.
  */
-@Entity
+// @Entity -- removed: employees table was dropped in V4
 @Table(name = "employees")
 public class EmployeeJpaEntity {
 

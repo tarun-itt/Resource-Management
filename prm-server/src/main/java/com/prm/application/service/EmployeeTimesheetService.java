@@ -98,7 +98,7 @@ public class EmployeeTimesheetService {
 		Employee employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
-		return timesheetRepository.findByEmployeeId(employeeId).stream()
+		return timesheetRepository.findByUserId(employeeId).stream()
 				.map(ts -> buildTimesheetResponse(ts, employee.getFullName()))
 				.collect(Collectors.toList());
 	}
@@ -114,7 +114,7 @@ public class EmployeeTimesheetService {
 		Timesheet timesheet = timesheetRepository.findById(timesheetId)
 				.orElseThrow(() -> new ResourceNotFoundException("Timesheet", String.valueOf(timesheetId)));
 
-		if (!employeeId.equals(timesheet.getEmployeeId())) {
+		if (!employeeId.equals(timesheet.getUserId())) {
 			throw new BusinessRuleViolationException("ACCESS_DENIED",
 					"You can only view your own timesheets");
 		}
@@ -128,7 +128,7 @@ public class EmployeeTimesheetService {
 		employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
-		return allocationRepository.findActiveByEmployeeId(employeeId).stream()
+		return allocationRepository.findActiveByUserId(employeeId).stream()
 				.map(this::buildAllocationResponse)
 				.collect(Collectors.toList());
 	}
@@ -139,7 +139,7 @@ public class EmployeeTimesheetService {
 	 */
 	public PendingTimesheetReminder getPendingReminder(Integer employeeId) {
 		LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
-		boolean submitted = timesheetRepository.existsByEmployeeIdAndWeekStart(employeeId, lastWeekStart);
+		boolean submitted = timesheetRepository.existsByUserIdAndWeekStart(employeeId, lastWeekStart);
 
 		PendingTimesheetReminder reminder = new PendingTimesheetReminder();
 		reminder.setHasPending(!submitted);
@@ -163,7 +163,7 @@ public class EmployeeTimesheetService {
 	}
 
 	private void assertNoDuplicateSubmission(Integer employeeId, LocalDate weekStart) {
-		if (timesheetRepository.existsByEmployeeIdAndWeekStart(employeeId, weekStart)) {
+		if (timesheetRepository.existsByUserIdAndWeekStart(employeeId, weekStart)) {
 			throw new BusinessRuleViolationException("DUPLICATE_TIMESHEET",
 					"A timesheet for week " + weekStart + " has already been submitted");
 		}
@@ -206,7 +206,7 @@ public class EmployeeTimesheetService {
 
 	private Map<Integer, Allocation> loadWeekAllocations(Integer employeeId,
 			LocalDate weekStart, LocalDate weekEnd) {
-		return allocationRepository.findByEmployeeIdOverlappingDates(employeeId, weekStart, weekEnd)
+		return allocationRepository.findByUserIdOverlappingDates(employeeId, weekStart, weekEnd)
 				.stream()
 				.collect(Collectors.toMap(Allocation::getProjectId, a -> a, (a, b) -> a));
 	}
@@ -216,7 +216,7 @@ public class EmployeeTimesheetService {
 		int totalHours = entryRequests.stream().mapToInt(TimesheetEntryRequest::getHoursLogged).sum();
 
 		Timesheet timesheet = new Timesheet();
-		timesheet.setEmployeeId(employeeId);
+		timesheet.setUserId(employeeId);
 		timesheet.setWeekStart(weekStart);
 		timesheet.setTotalHours(totalHours);
 		timesheet.setStatus(TimesheetStatus.SUBMITTED);

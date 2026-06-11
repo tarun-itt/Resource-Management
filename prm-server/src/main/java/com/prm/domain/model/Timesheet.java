@@ -15,7 +15,8 @@ import java.util.List;
 public class Timesheet {
 
     private Integer timesheetId;
-    private Integer employeeId;
+    /** user_id of the resource who submitted this timesheet. */
+    private Integer userId;
     private LocalDate weekStart;
     private int totalHours;
     private TimesheetStatus status;
@@ -25,10 +26,10 @@ public class Timesheet {
     public Timesheet() {
     }
 
-    public Timesheet(Integer timesheetId, Integer employeeId, LocalDate weekStart,
+    public Timesheet(Integer timesheetId, Integer userId, LocalDate weekStart,
                      int totalHours, TimesheetStatus status, LocalDateTime submittedAt) {
         this.timesheetId = timesheetId;
-        this.employeeId = employeeId;
+        this.userId = userId;
         this.weekStart = weekStart;
         this.totalHours = totalHours;
         this.status = status;
@@ -43,12 +44,24 @@ public class Timesheet {
         this.timesheetId = timesheetId;
     }
 
-    public Integer getEmployeeId() {
-        return employeeId;
+    public Integer getUserId() {
+        return userId;
     }
 
-    public void setEmployeeId(Integer employeeId) {
-        this.employeeId = employeeId;
+    public void setUserId(Integer userId) {
+        this.userId = userId;
+    }
+
+    /** @deprecated use {@link #getUserId()} */
+    @Deprecated
+    public Integer getEmployeeId() {
+        return userId;
+    }
+
+    /** @deprecated use {@link #setUserId(Integer)} */
+    @Deprecated
+    public void setEmployeeId(Integer id) {
+        this.userId = id;
     }
 
     public LocalDate getWeekStart() {
