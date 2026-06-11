@@ -4,13 +4,19 @@ import com.prm.application.dto.CreateUserRequest;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.DuplicateResourceException;
 import com.prm.domain.exception.ResourceNotFoundException;
+import com.prm.domain.model.Employee;
 import com.prm.domain.model.User;
+import com.prm.domain.model.enums.EmployeeStatus;
 import com.prm.domain.model.enums.UserRole;
+import com.prm.domain.repository.AllocationRepository;
+import com.prm.domain.repository.EmployeeRepository;
 import com.prm.domain.repository.UserRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,17 +28,26 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final EmployeeRepository employeeRepository;
+    private final AllocationRepository allocationRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository,
+                       EmployeeRepository employeeRepository,
+                       AllocationRepository allocationRepository,
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.employeeRepository = employeeRepository;
+        this.allocationRepository = allocationRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
     /**
      * Create a new user account (Admin only).
      * Enforces unique username and email. Sets forcePasswordChange = true.
+     * Wrapped in a transaction so the linked Employee profile is created atomically.
      */
+    @Transactional
     public User createUser(CreateUserRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new DuplicateResourceException("User", "username", request.getUsername());
@@ -59,7 +74,21 @@ public class UserService {
         user.setForcePasswordChange(true);
         user.setCreatedAt(LocalDateTime.now());
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        // Auto-create an Employee profile for MANAGER and EMPLOYEE roles
+        // so that dashboards, allocations, and timesheets work immediately.
+        if (role == UserRole.MANAGER || role == UserRole.EMPLOYEE) {
+            Employee employee = new Employee();
+            employee.setUserId(savedUser.getUserId());
+            employee.setFullName(savedUser.getFullName());
+            employee.setEmail(savedUser.getEmail());
+            employee.setStatus(EmployeeStatus.BENCH);
+            employee.setActive(true);
+            employeeRepository.save(employee);
+        }
+
+        return savedUser;
     }
 
     /**
@@ -92,7 +121,12 @@ public class UserService {
     /**
      * Deactivate a user account (soft delete — sets is_active = false).
      * Cannot deactivate your own account.
+     *
+     * Side-effects (all atomic):
+     * 1. Deactivates the linked Employee profile (if any).
+     * 2. Ends all active Allocations for that employee, setting toDate to today.
      */
+    @Transactional
     public void deactivateUser(Integer userId, Integer requestingUserId) {
         if (userId.equals(requestingUserId)) {
             throw new BusinessRuleViolationException("SELF_DEACTIVATION",
@@ -106,6 +140,24 @@ public class UserService {
         }
         user.setActive(false);
         userRepository.save(user);
+
+        // Deactivate the linked employee profile and end all of their active allocations.
+        employeeRepository.findByUserId(userId).ifPresent(employee -> {
+            if (employee.isActive()) {
+                employee.setActive(false);
+                employeeRepository.save(employee);
+
+                LocalDate today = LocalDate.now();
+                allocationRepository.findActiveByEmployeeId(employee.getEmployeeId())
+                        .forEach(allocation -> {
+                            allocation.setActive(false);
+                            if (allocation.getToDate().isAfter(today)) {
+                                allocation.setToDate(today);
+                            }
+                            allocationRepository.save(allocation);
+                        });
+            }
+        });
     }
 
     /**

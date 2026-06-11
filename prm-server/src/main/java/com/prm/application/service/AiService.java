@@ -49,9 +49,11 @@ public class AiService {
      *
      * @param managerUserId the authenticated manager's user ID (scoping)
      * @param query         plain-English description of the resource requirement
+     * @param projectId     optional — the project being staffed; adds project
+     *                      name/status to the prompt for better context
      * @return formatted multi-line string with ranked suggestions and reasons
      */
-    public String skillMatch(Integer managerUserId, String query) {
+    public String skillMatch(Integer managerUserId, String query, Integer projectId) {
         // Fetch team data to include in the prompt
         var dashboard = dashboardService.buildDashboard(managerUserId);
 
@@ -77,8 +79,29 @@ public class AiService {
             }
         }
 
-        String prompt = buildSkillMatchPrompt(query, teamContext.toString());
+        // Optionally enrich with project context (BRD Screen 4.2 Step 1)
+        String projectContext = resolveProjectContext(projectId, managerUserId);
+
+        String prompt = buildSkillMatchPrompt(query, teamContext.toString(), projectContext);
         return llmService.generateContent(prompt);
+    }
+
+    /**
+     * Fetch project name and status for prompt context.
+     * Returns an empty string when projectId is null or not accessible.
+     */
+    private String resolveProjectContext(Integer projectId, Integer managerUserId) {
+        if (projectId == null) {
+            return "";
+        }
+        try {
+            var detail = projectService.getProjectDetail(projectId, managerUserId);
+            return String.format("Project being staffed: %s (ID:%d, status:%s)%n",
+                    detail.getName(), detail.getProjectId(), nullSafe(detail.getStatus()));
+        } catch (Exception e) {
+            // Project not found or not owned by this manager — proceed without context
+            return "";
+        }
     }
 
     // ── Risk Summary ───────────────────────────────────────────────
@@ -130,21 +153,28 @@ public class AiService {
 
     // ── Prompt Templates ───────────────────────────────────────────
 
-    private String buildSkillMatchPrompt(String requirement, String teamContext) {
-        return "You are a resource planning assistant for a software company.\n\n"
-                + "A manager has described a resource requirement:\n"
-                + "\"" + requirement + "\"\n\n"
-                + "Here is the current team roster:\n"
-                + teamContext + "\n"
-                + "Based on the requirement, suggest the TOP 3 best matching employees from the roster above. "
-                + "For each suggestion provide: employee name, ID, a one-sentence reason why they are a good fit, "
-                + "and any availability concern. "
-                + "Format each result as:\n"
-                + "#N  [Name] (ID: X)\n"
-                + "    Reason: ...\n"
-                + "    Availability: ...\n\n"
-                + "Only suggest employees from the roster. Do not invent people. "
-                + "If no one is a good match, say so clearly.";
+    private String buildSkillMatchPrompt(String requirement, String teamContext, String projectContext) {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("You are a resource planning assistant for a software company.\n\n");
+        if (!projectContext.isEmpty()) {
+            prompt.append(projectContext).append("\n");
+        }
+        prompt.append("A manager has described a resource requirement:\n")
+              .append("\"").append(requirement).append("\"\n\n")
+              .append("Here is the current team roster:\n")
+              .append(teamContext).append("\n")
+              .append("Based on the requirement")
+              .append(projectContext.isEmpty() ? "" : " and the project being staffed")
+              .append(", suggest the TOP 3 best matching employees from the roster above. ")
+              .append("For each suggestion provide: employee name, ID, a one-sentence reason why they are a good fit, ")
+              .append("and any availability concern. ")
+              .append("Format each result as:\n")
+              .append("#N  [Name] (ID: X)\n")
+              .append("    Reason: ...\n")
+              .append("    Availability: ...\n\n")
+              .append("Only suggest employees from the roster. Do not invent people. ")
+              .append("If no one is a good match, say so clearly.");
+        return prompt.toString();
     }
 
     private String buildRiskSummaryPrompt(String projectContext) {

@@ -29,6 +29,9 @@ public class MilestoneJpaEntity {
     @Column(nullable = false, length = 20)
     private String status = "NOT_STARTED";
 
+    @Column(name = "is_active", nullable = false)
+    private boolean isActive = true;
+
     // ── Getters and Setters ─────────────────────────────────────
 
     public Integer getId() {
@@ -77,5 +80,13 @@ public class MilestoneJpaEntity {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public boolean isActive() {
+        return isActive;
+    }
+
+    public void setActive(boolean isActive) {
+        this.isActive = isActive;
     }
 }

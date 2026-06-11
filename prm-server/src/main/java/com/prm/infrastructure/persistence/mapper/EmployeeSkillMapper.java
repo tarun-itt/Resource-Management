@@ -20,6 +20,7 @@ public final class EmployeeSkillMapper {
         employeeSkill.setSkillName(skillName);
         employeeSkill.setSkillCategory(skillCategory);
         employeeSkill.setProficiencyLevel(ProficiencyLevel.valueOf(jpaEntity.getProficiencyLevel()));
+        employeeSkill.setActive(jpaEntity.isActive());
         return employeeSkill;
     }
 
@@ -28,6 +29,7 @@ public final class EmployeeSkillMapper {
         jpaEntity.setEmployeeId(domainModel.getEmployeeId());
         jpaEntity.setSkillId(domainModel.getSkillId());
         jpaEntity.setProficiencyLevel(domainModel.getProficiencyLevel().name());
+        jpaEntity.setActive(domainModel.isActive());
         return jpaEntity;
     }
 }

@@ -16,6 +16,7 @@ public class Milestone {
     private LocalDate dueDate;
     private int storyPoints;
     private MilestoneStatus status;
+    private boolean active = true;
 
     public Milestone() {
     }
@@ -76,5 +77,13 @@ public class Milestone {
 
     public void setStatus(MilestoneStatus status) {
         this.status = status;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

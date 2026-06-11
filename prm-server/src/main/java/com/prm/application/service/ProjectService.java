@@ -223,7 +223,7 @@ public class ProjectService {
                     "Milestone does not belong to the specified project");
         }
 
-        milestoneRepository.deleteById(milestoneId);
+        milestoneRepository.softDeleteById(milestoneId);
     }
 
     // ── Private Helpers ──────────────────────────────────────────────

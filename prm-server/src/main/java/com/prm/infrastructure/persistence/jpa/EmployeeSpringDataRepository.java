@@ -15,9 +15,9 @@ public interface EmployeeSpringDataRepository extends JpaRepository<EmployeeJpaE
 
     Optional<EmployeeJpaEntity> findByUserId(Integer userId);
 
-    List<EmployeeJpaEntity> findByStatus(String status);
+    List<EmployeeJpaEntity> findByStatusAndIsActiveTrue(String status);
 
-    List<EmployeeJpaEntity> findByDepartment(String department);
+    List<EmployeeJpaEntity> findByDepartmentIgnoreCaseAndIsActiveTrue(String department);
 
     List<EmployeeJpaEntity> findByIsActiveTrue();
 

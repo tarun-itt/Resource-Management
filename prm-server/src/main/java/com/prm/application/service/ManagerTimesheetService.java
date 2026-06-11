@@ -1,6 +1,10 @@
 package com.prm.application.service;
 
 import com.prm.application.dto.TeamTimesheetEntry;
+import com.prm.application.dto.TimesheetEntryResponse;
+import com.prm.application.dto.TimesheetResponse;
+import com.prm.domain.exception.BusinessRuleViolationException;
+import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
 import com.prm.domain.model.Employee;
 import com.prm.domain.model.Project;
@@ -18,6 +22,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -79,6 +84,47 @@ public class ManagerTimesheetService {
 		result.addAll(buildSubmittedEntries(submitted, employeeById, resolvedWeekStart));
 		result.addAll(buildMissedEntries(teamMembers, employeesWithTimesheets, resolvedWeekStart));
 		return result;
+	}
+
+	// ── Employee Detail (Screen 4.4 [V]) ───────────────────────────────────
+
+	/**
+	 * Screen 4.4 [V] — Detailed timesheet for a single team member for a given week.
+	 *
+	 * <p>Enforces that the requested employee belongs to the manager's own team.
+	 * Returns the full timesheet with per-project hours and activity tags,
+	 * or a MISSED summary when no timesheet was submitted.
+	 *
+	 * @param managerUserId authenticated manager's user ID (for team scoping)
+	 * @param employeeId    the employee to inspect
+	 * @param weekStart     week to retrieve; defaults to the current Monday when null
+	 * @return timesheet detail for the employee and week
+	 */
+	public TimesheetResponse getEmployeeTimesheetDetail(Integer managerUserId,
+			Integer employeeId, LocalDate weekStart) {
+
+		LocalDate resolvedWeekStart = weekStart != null
+				? weekStart
+				: LocalDate.now().with(DayOfWeek.MONDAY);
+
+		Employee employee = employeeRepository.findById(employeeId)
+				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
+
+		// Enforce team-scoping: manager can only view their own team members
+		if (!managerUserId.equals(employee.getManagerId())) {
+			throw new BusinessRuleViolationException("ACCESS_DENIED",
+					"You can only view timesheets for employees in your own team");
+		}
+
+		Optional<Timesheet> timesheetOpt = timesheetRepository
+				.findByEmployeeIdAndWeekStart(employeeId, resolvedWeekStart);
+
+		if (timesheetOpt.isPresent()) {
+			return buildTimesheetResponse(timesheetOpt.get(), employee.getFullName());
+		}
+
+		// No submission — return a MISSED summary
+		return buildMissedTimesheetResponse(employee, resolvedWeekStart);
 	}
 
 	// ── Private Helpers ──────────────────────────────────────────────────
@@ -153,5 +199,39 @@ public class ManagerTimesheetService {
 		return projectRepository.findById(projectId)
 				.map(Project::getName)
 				.orElse("Unknown Project");
+	}
+
+	private TimesheetResponse buildTimesheetResponse(Timesheet timesheet, String employeeName) {
+		TimesheetResponse response = new TimesheetResponse();
+		response.setTimesheetId(timesheet.getTimesheetId());
+		response.setEmployeeId(timesheet.getEmployeeId());
+		response.setEmployeeName(employeeName);
+		response.setWeekStart(timesheet.getWeekStart());
+		response.setTotalHours(timesheet.getTotalHours());
+		response.setStatus(timesheet.getStatus().name());
+		response.setSubmittedAt(timesheet.getSubmittedAt());
+		response.setEntries(timesheet.getEntries().stream()
+				.map(entry -> {
+					TimesheetEntryResponse r = new TimesheetEntryResponse();
+					r.setEntryId(entry.getEntryId());
+					r.setProjectId(entry.getProjectId());
+					r.setProjectName(resolveProjectName(entry.getProjectId()));
+					r.setHoursLogged(entry.getHoursLogged());
+					r.setActivityTags(entry.getActivityTags());
+					return r;
+				})
+				.collect(Collectors.toList()));
+		return response;
+	}
+
+	private TimesheetResponse buildMissedTimesheetResponse(Employee employee, LocalDate weekStart) {
+		TimesheetResponse response = new TimesheetResponse();
+		response.setEmployeeId(employee.getEmployeeId());
+		response.setEmployeeName(employee.getFullName());
+		response.setWeekStart(weekStart);
+		response.setTotalHours(0);
+		response.setStatus("MISSED");
+		response.setEntries(new ArrayList<>());
+		return response;
 	}
 }

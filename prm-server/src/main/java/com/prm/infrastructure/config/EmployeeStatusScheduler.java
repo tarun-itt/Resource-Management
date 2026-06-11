@@ -1,5 +1,6 @@
 package com.prm.infrastructure.config;
 
+import com.prm.application.service.SystemConfigService;
 import com.prm.domain.model.Allocation;
 import com.prm.domain.model.Employee;
 import com.prm.domain.model.Timesheet;
@@ -12,9 +13,13 @@ import com.prm.domain.repository.TimesheetRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.SchedulingConfigurer;
+import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.stereotype.Component;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -25,40 +30,64 @@ import java.util.stream.Collectors;
 /**
  * Background scheduler responsible for two periodic maintenance tasks:
  *
- * 1. {@link #recomputeEmployeeStatuses()} — Runs hourly. Checks every active
- *    employee and sets their status to ALLOCATED if they have at least one
- *    allocation covering today, or BENCH if they have none. This keeps the
- *    Resource Dashboard accurate without requiring manual updates.
+ * 1. {@link #recomputeEmployeeStatuses()} — Runs at an interval configured via
+ *    Admin → System Configuration → Scheduler Interval. The interval is read
+ *    fresh from the database after every execution, so Admin changes take effect
+ *    at the next scheduled run without a server restart.
  *
- * 2. {@link #flagMissedTimesheets()} — Runs every Monday at 09:00. For the
- *    most recently completed week (the preceding Mon–Sun), finds every employee
- *    who had at least one active allocation but did not submit a timesheet,
- *    and inserts a MISSED record so managers can see the gap on Screen 4.4.
+ * 2. {@link #flagMissedTimesheets()} — Runs every Monday at 09:00 (fixed).
+ *    For the most recently completed week (the preceding Mon–Sun), finds every
+ *    employee who had at least one active allocation but did not submit a
+ *    timesheet, and inserts a MISSED record so managers can see the gap on
+ *    Screen 4.4.
  */
 @Component
-public class EmployeeStatusScheduler {
+public class EmployeeStatusScheduler implements SchedulingConfigurer {
 
 	private static final Logger logger = LoggerFactory.getLogger(EmployeeStatusScheduler.class);
 
 	private final EmployeeRepository employeeRepository;
 	private final AllocationRepository allocationRepository;
 	private final TimesheetRepository timesheetRepository;
+	private final SystemConfigService systemConfigService;
 
 	public EmployeeStatusScheduler(EmployeeRepository employeeRepository,
 			AllocationRepository allocationRepository,
-			TimesheetRepository timesheetRepository) {
+			TimesheetRepository timesheetRepository,
+			SystemConfigService systemConfigService) {
 		this.employeeRepository = employeeRepository;
 		this.allocationRepository = allocationRepository;
 		this.timesheetRepository = timesheetRepository;
+		this.systemConfigService = systemConfigService;
+	}
+
+	// ── Dynamic Scheduling ───────────────────────────────────────────────
+
+	/**
+	 * Registers {@link #recomputeEmployeeStatuses()} as a trigger-based task.
+	 * The trigger reads {@code scheduler_interval_hours} from the DB after every
+	 * execution, so the interval is always up to date with whatever the Admin set.
+	 */
+	@Override
+	public void configureTasks(ScheduledTaskRegistrar registrar) {
+		registrar.addTriggerTask(
+				this::recomputeEmployeeStatuses,
+				triggerContext -> {
+					int intervalHours = systemConfigService.getConfiguration()
+							.getSchedulerIntervalHours();
+					Instant base = triggerContext.lastCompletion() != null
+							? triggerContext.lastCompletion()
+							: Instant.now();
+					return base.plus(Duration.ofHours(intervalHours));
+				});
 	}
 
 	// ── Scheduled Tasks ──────────────────────────────────────────────────
 
 	/**
 	 * Recompute BENCH / ALLOCATED status for every active employee.
-	 * Runs every hour on the hour.
+	 * Interval is dynamic — see {@link #configureTasks(ScheduledTaskRegistrar)}.
 	 */
-	@Scheduled(cron = "0 0 * * * *")
 	public void recomputeEmployeeStatuses() {
 		LocalDate today = LocalDate.now();
 		logger.info("Scheduler: recomputing employee statuses for {}", today);

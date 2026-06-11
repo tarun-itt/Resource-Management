@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -49,10 +50,13 @@ public class AdminEmployeeController {
 
     /**
      * Screen 3.1.1 — View All Employees.
+     * Optional query params: ?status=BENCH|ALLOCATED  ?department=Engineering
      */
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Employee>>> getAllEmployees() {
-        return ResponseEntity.ok(ApiResponse.success(employeeService.getAllEmployees()));
+    public ResponseEntity<ApiResponse<List<Employee>>> getAllEmployees(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String department) {
+        return ResponseEntity.ok(ApiResponse.success(employeeService.getAllEmployees(status, department)));
     }
 
     /**

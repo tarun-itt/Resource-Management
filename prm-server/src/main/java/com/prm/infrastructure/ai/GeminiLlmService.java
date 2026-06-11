@@ -8,7 +8,7 @@ import com.prm.domain.exception.LlmException;
 import com.prm.domain.model.SystemConfiguration;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,17 +18,15 @@ import java.time.Duration;
 
 /**
  * Gemini (Google Generative AI) implementation of {@link LlmService}.
- * Uses the free-tier {@code gemini-1.5-flash} model.
+ * Uses the {@code gemini-flash-latest} model.
  *
- * To swap to a different provider (e.g. Groq, OpenAI):
- *   1. Implement {@link LlmService} in a new class.
- *   2. Annotate it with {@code @Primary} or use a Spring {@code @Profile}.
- *   3. This class requires no modifications.
+ * <p>This bean is NOT marked {@code @Primary}. It is selected at runtime by
+ * {@link LlmServiceRouter} when {@code llm_provider} is set to "Gemini".
  *
- * API key is read at call-time from {@link SystemConfigService} so it can
+ * <p>API key is read at call-time from {@link SystemConfigService} so it can
  * be updated via the Admin UI without restarting the server.
  */
-@Service
+@Component("geminiLlmService")
 public class GeminiLlmService implements LlmService {
 
     private static final String GEMINI_API_URL =

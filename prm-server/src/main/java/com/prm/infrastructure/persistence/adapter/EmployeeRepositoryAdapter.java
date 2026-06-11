@@ -53,14 +53,14 @@ public class EmployeeRepositoryAdapter implements EmployeeRepository {
 
     @Override
     public List<Employee> findByStatus(EmployeeStatus status) {
-        return springDataRepository.findByStatus(status.name()).stream()
+        return springDataRepository.findByStatusAndIsActiveTrue(status.name()).stream()
                 .map(EmployeeMapper::toDomain)
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<Employee> findByDepartment(String department) {
-        return springDataRepository.findByDepartment(department).stream()
+        return springDataRepository.findByDepartmentIgnoreCaseAndIsActiveTrue(department).stream()
                 .map(EmployeeMapper::toDomain)
                 .collect(Collectors.toList());
     }

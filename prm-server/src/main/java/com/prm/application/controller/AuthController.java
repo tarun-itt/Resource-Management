@@ -47,16 +47,16 @@ public class AuthController {
     /**
      * Screen 1.2 — Forced Password Change.
      * The currently authenticated user changes their own password.
-     * The userId is extracted from the JWT (stored as the credential in the Authentication object).
+     * Returns a fresh, unrestricted JWT so the client can continue without a separate re-login.
      */
     @PostMapping("/change-password")
-    public ResponseEntity<ApiResponse<Void>> changePassword(
+    public ResponseEntity<ApiResponse<LoginResponse>> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,
             Authentication authentication) {
 
         // The JwtAuthenticationFilter stores userId as the credential
         Integer userId = (Integer) authentication.getCredentials();
-        authService.changePassword(userId, request);
-        return ResponseEntity.ok(ApiResponse.success("Password changed successfully"));
+        LoginResponse loginResponse = authService.changePassword(userId, request);
+        return ResponseEntity.ok(ApiResponse.success("Password changed successfully. Use the returned token for subsequent requests.", loginResponse));
     }
 }

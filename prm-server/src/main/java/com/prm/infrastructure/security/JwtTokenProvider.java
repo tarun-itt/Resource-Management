@@ -31,8 +31,11 @@ public class JwtTokenProvider {
 
     /**
      * Generate a JWT token for an authenticated user.
+     * The forcePasswordChange claim is embedded so the server can enforce
+     * the password-change gate without a database round-trip on every request.
      */
-    public String generateToken(Integer userId, String username, String role) {
+    public String generateToken(Integer userId, String username, String role,
+                                boolean forcePasswordChange) {
         Date issuedAt = new Date();
         Date expiration = new Date(issuedAt.getTime() + tokenExpirationMillis);
 
@@ -40,6 +43,7 @@ public class JwtTokenProvider {
                 .subject(username)
                 .claim("userId", userId)
                 .claim("role", role)
+                .claim("forcePasswordChange", forcePasswordChange)
                 .issuedAt(issuedAt)
                 .expiration(expiration)
                 .signWith(signingKey)
@@ -65,6 +69,14 @@ public class JwtTokenProvider {
      */
     public String extractRole(String token) {
         return parseClaims(token).get("role", String.class);
+    }
+
+    /**
+     * Extract the forcePasswordChange flag from a valid JWT token.
+     */
+    public boolean extractForcePasswordChange(String token) {
+        Boolean value = parseClaims(token).get("forcePasswordChange", Boolean.class);
+        return Boolean.TRUE.equals(value);
     }
 
     /**

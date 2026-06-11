@@ -47,7 +47,7 @@ public class AiController {
             @Valid @RequestBody AiSkillMatchRequest request,
             Authentication authentication) {
         Integer managerUserId = (Integer) authentication.getCredentials();
-        String result = aiService.skillMatch(managerUserId, request.getQuery());
+        String result = aiService.skillMatch(managerUserId, request.getQuery(), request.getProjectId());
         String provider = systemConfigService.getConfiguration().getLlmProvider();
         return ResponseEntity.ok(ApiResponse.success(new AiTextResponse(result, provider)));
     }

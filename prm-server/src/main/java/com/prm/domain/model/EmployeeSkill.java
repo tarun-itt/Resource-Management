@@ -14,6 +14,7 @@ public class EmployeeSkill {
     private String skillName;
     private String skillCategory;
     private ProficiencyLevel proficiencyLevel;
+    private boolean active = true;
 
     public EmployeeSkill() {
     }
@@ -25,6 +26,7 @@ public class EmployeeSkill {
         this.skillName = skillName;
         this.skillCategory = skillCategory;
         this.proficiencyLevel = proficiencyLevel;
+        this.active = true;
     }
 
     public Integer getEmployeeId() {
@@ -65,5 +67,13 @@ public class EmployeeSkill {
 
     public void setProficiencyLevel(ProficiencyLevel proficiencyLevel) {
         this.proficiencyLevel = proficiencyLevel;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

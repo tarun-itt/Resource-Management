@@ -7,13 +7,16 @@ import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
 import com.prm.domain.model.Employee;
 import com.prm.domain.model.Project;
+import com.prm.domain.model.enums.EmployeeStatus;
 import com.prm.domain.model.enums.ProjectStatus;
 import com.prm.domain.repository.AllocationRepository;
 import com.prm.domain.repository.EmployeeRepository;
 import com.prm.domain.repository.ProjectRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -131,7 +134,12 @@ public class AllocationService {
 
     /**
      * End (deactivate) an active allocation.
+     *
+     * Sets toDate to today if it extends into the future, then immediately
+     * recomputes the employee's BENCH/ALLOCATED status so dashboards reflect
+     * the change without waiting for the hourly scheduler.
      */
+    @Transactional
     public void endAllocation(Integer allocationId) {
         Allocation allocation = allocationRepository.findById(allocationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Allocation",
@@ -140,11 +148,43 @@ public class AllocationService {
             throw new BusinessRuleViolationException("ALLOCATION_ALREADY_ENDED",
                     "This allocation has already been ended");
         }
+
+        LocalDate today = LocalDate.now();
         allocation.setActive(false);
+        if (allocation.getToDate().isAfter(today)) {
+            allocation.setToDate(today);
+        }
         allocationRepository.save(allocation);
+
+        // Immediately recompute the employee's status rather than waiting
+        // for the next hourly scheduler run.
+        recomputeEmployeeStatus(allocation.getEmployeeId(), today);
     }
 
     // ── Private Helpers ──────────────────────────────────────────────
+
+    /**
+     * Recompute a single employee's BENCH/ALLOCATED status based on whether
+     * they have any active allocation covering the given date.
+     */
+    private void recomputeEmployeeStatus(Integer employeeId, LocalDate date) {
+        employeeRepository.findById(employeeId).ifPresent(employee -> {
+            if (!employee.isActive()) return;
+            boolean hasActiveAllocation = !allocationRepository
+                    .findAllActiveByDate(date)
+                    .stream()
+                    .filter(a -> employeeId.equals(a.getEmployeeId()))
+                    .toList()
+                    .isEmpty();
+            EmployeeStatus correctStatus = hasActiveAllocation
+                    ? EmployeeStatus.ALLOCATED
+                    : EmployeeStatus.BENCH;
+            if (employee.getStatus() != correctStatus) {
+                employee.setStatus(correctStatus);
+                employeeRepository.save(employee);
+            }
+        });
+    }
 
     private AllocationResponse buildAllocationResponse(Allocation allocation) {
         AllocationResponse response = new AllocationResponse();

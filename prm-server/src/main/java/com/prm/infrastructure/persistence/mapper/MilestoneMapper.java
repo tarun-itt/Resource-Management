@@ -20,6 +20,7 @@ public final class MilestoneMapper {
         milestone.setDueDate(jpaEntity.getDueDate());
         milestone.setStoryPoints(jpaEntity.getStoryPoints());
         milestone.setStatus(MilestoneStatus.valueOf(jpaEntity.getStatus()));
+        milestone.setActive(jpaEntity.isActive());
         return milestone;
     }
 
@@ -31,6 +32,7 @@ public final class MilestoneMapper {
         jpaEntity.setDueDate(domainModel.getDueDate());
         jpaEntity.setStoryPoints(domainModel.getStoryPoints());
         jpaEntity.setStatus(domainModel.getStatus().name());
+        jpaEntity.setActive(domainModel.isActive());
         return jpaEntity;
     }
 }

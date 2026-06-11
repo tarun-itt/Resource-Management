@@ -7,6 +7,8 @@ import com.prm.infrastructure.persistence.mapper.MilestoneMapper;
 
 import org.springframework.stereotype.Component;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -37,13 +39,14 @@ public class MilestoneRepositoryAdapter implements MilestoneRepository {
 
     @Override
     public List<Milestone> findByProjectId(Integer projectId) {
-        return springDataRepository.findByProjectId(projectId).stream()
+        return springDataRepository.findByProjectIdAndIsActiveTrue(projectId).stream()
                 .map(MilestoneMapper::toDomain)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public void deleteById(Integer milestoneId) {
-        springDataRepository.deleteById(milestoneId);
+    @Transactional
+    public void softDeleteById(Integer milestoneId) {
+        springDataRepository.softDeleteById(milestoneId);
     }
 }

@@ -10,15 +10,19 @@ import com.prm.domain.model.Employee;
 import com.prm.domain.model.EmployeeSkill;
 import com.prm.domain.model.Skill;
 import com.prm.domain.model.User;
+import com.prm.domain.model.enums.EmployeeStatus;
 import com.prm.domain.model.enums.ProficiencyLevel;
 import com.prm.domain.model.enums.UserRole;
+import com.prm.domain.repository.AllocationRepository;
 import com.prm.domain.repository.EmployeeRepository;
 import com.prm.domain.repository.EmployeeSkillRepository;
 import com.prm.domain.repository.SkillRepository;
 import com.prm.domain.repository.UserRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -32,22 +36,39 @@ public class EmployeeService {
     private final EmployeeSkillRepository employeeSkillRepository;
     private final SkillRepository skillRepository;
     private final UserRepository userRepository;
+    private final AllocationRepository allocationRepository;
 
     public EmployeeService(EmployeeRepository employeeRepository,
                            EmployeeSkillRepository employeeSkillRepository,
                            SkillRepository skillRepository,
-                           UserRepository userRepository) {
+                           UserRepository userRepository,
+                           AllocationRepository allocationRepository) {
         this.employeeRepository = employeeRepository;
         this.employeeSkillRepository = employeeSkillRepository;
         this.skillRepository = skillRepository;
         this.userRepository = userRepository;
+        this.allocationRepository = allocationRepository;
     }
 
     /**
-     * List all employees (optionally filtered by status or department).
+     * List all employees, with optional filters.
+     * Active-only unless both status and department are null (returns all active).
      */
-    public List<Employee> getAllEmployees() {
-        return employeeRepository.findAll();
+    public List<Employee> getAllEmployees(String status, String department) {
+        if (status != null && !status.isBlank()) {
+            EmployeeStatus employeeStatus;
+            try {
+                employeeStatus = EmployeeStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new BusinessRuleViolationException("INVALID_STATUS",
+                        "Status must be one of: BENCH, ALLOCATED");
+            }
+            return employeeRepository.findByStatus(employeeStatus);
+        }
+        if (department != null && !department.isBlank()) {
+            return employeeRepository.findByDepartment(department);
+        }
+        return employeeRepository.findAllActive();
     }
 
     /**
@@ -99,7 +120,12 @@ public class EmployeeService {
 
     /**
      * Deactivate an employee profile (soft delete).
+     *
+     * Side-effects (all atomic):
+     * 1. Ends all active Allocations for this employee, setting toDate to today.
+     * 2. Deactivates the linked User account so they can no longer log in.
      */
+    @Transactional
     public void deactivateEmployee(Integer employeeId) {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
@@ -109,6 +135,26 @@ public class EmployeeService {
         }
         employee.setActive(false);
         employeeRepository.save(employee);
+
+        // End all active allocations for this employee.
+        LocalDate today = LocalDate.now();
+        allocationRepository.findActiveByEmployeeId(employeeId).forEach(allocation -> {
+            allocation.setActive(false);
+            if (allocation.getToDate().isAfter(today)) {
+                allocation.setToDate(today);
+            }
+            allocationRepository.save(allocation);
+        });
+
+        // Deactivate the linked user account to block login.
+        if (employee.getUserId() != null) {
+            userRepository.findById(employee.getUserId()).ifPresent(user -> {
+                if (user.isActive()) {
+                    user.setActive(false);
+                    userRepository.save(user);
+                }
+            });
+        }
     }
 
     /**
@@ -165,22 +211,33 @@ public class EmployeeService {
                 .orElseGet(() -> {
                     Skill newSkill = new Skill();
                     newSkill.setName(request.getSkillName());
-                    // Default category — admin can change in skills catalogue later
-                    newSkill.setCategory(com.prm.domain.model.enums.SkillCategory.OTHER);
+                    // Use the category from the request, defaulting to OTHER if not supplied.
+                    com.prm.domain.model.enums.SkillCategory category =
+                            com.prm.domain.model.enums.SkillCategory.OTHER;
+                    if (request.getSkillCategory() != null
+                            && !request.getSkillCategory().isBlank()) {
+                        try {
+                            category = com.prm.domain.model.enums.SkillCategory
+                                    .valueOf(request.getSkillCategory().toUpperCase());
+                        } catch (IllegalArgumentException e) {
+                            throw new BusinessRuleViolationException("INVALID_SKILL_CATEGORY",
+                                    "Skill category must be one of: BACKEND, FRONTEND, DEVOPS, QA, OTHER");
+                        }
+                    }
+                    newSkill.setCategory(category);
                     return skillRepository.save(newSkill);
                 });
 
-        // If duplicate, update proficiency rather than reject
-        if (employeeSkillRepository.existsByEmployeeIdAndSkillId(employeeId, skill.getSkillId())) {
-            employeeSkillRepository.deleteByEmployeeIdAndSkillId(employeeId, skill.getSkillId());
-        }
-
+        // Save or update: Spring Data's save() performs an INSERT when the composite PK
+        // (employee_id, skill_id) is new, or an UPDATE when it already exists.
+        // Setting active=true handles the case where the skill was previously removed.
         EmployeeSkill employeeSkill = new EmployeeSkill();
         employeeSkill.setEmployeeId(employeeId);
         employeeSkill.setSkillId(skill.getSkillId());
         employeeSkill.setSkillName(skill.getName());
         employeeSkill.setSkillCategory(skill.getCategory().name());
         employeeSkill.setProficiencyLevel(level);
+        employeeSkill.setActive(true);
 
         return employeeSkillRepository.save(employeeSkill);
     }
@@ -198,6 +255,6 @@ public class EmployeeService {
                     "employeeId=" + employeeId + ", skillId=" + skillId);
         }
 
-        employeeSkillRepository.deleteByEmployeeIdAndSkillId(employeeId, skillId);
+        employeeSkillRepository.softDeleteByEmployeeIdAndSkillId(employeeId, skillId);
     }
 }

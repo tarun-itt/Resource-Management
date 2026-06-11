@@ -4,6 +4,10 @@ import com.prm.infrastructure.persistence.entity.EmployeeSkillJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import java.util.List;
 
 /**
@@ -13,9 +17,16 @@ import java.util.List;
 public interface EmployeeSkillSpringDataRepository
         extends JpaRepository<EmployeeSkillJpaEntity, EmployeeSkillJpaEntity.EmployeeSkillId> {
 
-    List<EmployeeSkillJpaEntity> findByEmployeeId(Integer employeeId);
+    /** Return only active skills for an employee. */
+    List<EmployeeSkillJpaEntity> findByEmployeeIdAndIsActiveTrue(Integer employeeId);
 
-    void deleteByEmployeeIdAndSkillId(Integer employeeId, Integer skillId);
+    /** Soft-delete: mark the row inactive instead of removing it. */
+    @Modifying
+    @Query("UPDATE EmployeeSkillJpaEntity e SET e.isActive = false "
+         + "WHERE e.employeeId = :employeeId AND e.skillId = :skillId")
+    void softDeleteByEmployeeIdAndSkillId(
+            @Param("employeeId") Integer employeeId,
+            @Param("skillId") Integer skillId);
 
-    boolean existsByEmployeeIdAndSkillId(Integer employeeId, Integer skillId);
+    boolean existsByEmployeeIdAndSkillIdAndIsActiveTrue(Integer employeeId, Integer skillId);
 }

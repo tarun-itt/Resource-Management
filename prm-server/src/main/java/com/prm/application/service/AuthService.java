@@ -51,7 +51,8 @@ public class AuthService {
         }
 
         String token = jwtTokenProvider.generateToken(
-                user.getUserId(), user.getUsername(), user.getRole().name());
+                user.getUserId(), user.getUsername(), user.getRole().name(),
+                user.isForcePasswordChange());
 
         return new LoginResponse(
                 token,
@@ -64,9 +65,10 @@ public class AuthService {
 
     /**
      * Change a user's password.
-     * Clears the force_password_change flag on success.
+     * Clears the force_password_change flag on success and returns a fresh,
+     * unrestricted JWT so the client can continue without a separate re-login.
      */
-    public void changePassword(Integer userId, ChangePasswordRequest request) {
+    public LoginResponse changePassword(Integer userId, ChangePasswordRequest request) {
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new BusinessRuleViolationException("PASSWORD_MISMATCH",
                     "New password and confirm password do not match");
@@ -78,5 +80,12 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setForcePasswordChange(false);
         userRepository.save(user);
+
+        // Issue a fresh token with forcePasswordChange=false so the client
+        // can immediately access protected endpoints without re-logging in.
+        String freshToken = jwtTokenProvider.generateToken(
+                user.getUserId(), user.getUsername(), user.getRole().name(), false);
+        return new LoginResponse(freshToken, user.getUserId(), user.getUsername(),
+                user.getFullName(), user.getRole().name(), false);
     }
 }

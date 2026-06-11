@@ -40,20 +40,20 @@ public class EmployeeSkillRepositoryAdapter implements EmployeeSkillRepository {
 
     @Override
     public List<EmployeeSkill> findByEmployeeId(Integer employeeId) {
-        return employeeSkillSpringData.findByEmployeeId(employeeId).stream()
+        return employeeSkillSpringData.findByEmployeeIdAndIsActiveTrue(employeeId).stream()
                 .map(this::enrichWithSkillDetails)
                 .collect(Collectors.toList());
     }
 
     @Override
     @Transactional
-    public void deleteByEmployeeIdAndSkillId(Integer employeeId, Integer skillId) {
-        employeeSkillSpringData.deleteByEmployeeIdAndSkillId(employeeId, skillId);
+    public void softDeleteByEmployeeIdAndSkillId(Integer employeeId, Integer skillId) {
+        employeeSkillSpringData.softDeleteByEmployeeIdAndSkillId(employeeId, skillId);
     }
 
     @Override
     public boolean existsByEmployeeIdAndSkillId(Integer employeeId, Integer skillId) {
-        return employeeSkillSpringData.existsByEmployeeIdAndSkillId(employeeId, skillId);
+        return employeeSkillSpringData.existsByEmployeeIdAndSkillIdAndIsActiveTrue(employeeId, skillId);
     }
 
     /**

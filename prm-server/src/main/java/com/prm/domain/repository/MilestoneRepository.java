@@ -15,12 +15,13 @@ public interface MilestoneRepository {
     Optional<Milestone> findById(Integer milestoneId);
 
     /**
-     * Find all milestones belonging to a specific project.
+     * Find all ACTIVE milestones belonging to a specific project.
      */
     List<Milestone> findByProjectId(Integer projectId);
 
     /**
-     * Permanently remove a milestone record by ID.
+     * Soft-delete a milestone (sets is_active = false).
+     * The record is retained for audit purposes.
      */
-    void deleteById(Integer milestoneId);
+    void softDeleteById(Integer milestoneId);
 }

@@ -12,17 +12,18 @@ public interface EmployeeSkillRepository {
     EmployeeSkill save(EmployeeSkill employeeSkill);
 
     /**
-     * Find all skills assigned to a specific employee.
+     * Find all ACTIVE skills assigned to a specific employee.
      */
     List<EmployeeSkill> findByEmployeeId(Integer employeeId);
 
     /**
-     * Remove a specific skill from an employee's profile.
+     * Soft-delete a skill association (sets is_active = false).
+     * The row is retained for audit purposes.
      */
-    void deleteByEmployeeIdAndSkillId(Integer employeeId, Integer skillId);
+    void softDeleteByEmployeeIdAndSkillId(Integer employeeId, Integer skillId);
 
     /**
-     * Check if the employee already has a specific skill assigned.
+     * Returns true if an ACTIVE skill association exists for this employee/skill pair.
      */
     boolean existsByEmployeeIdAndSkillId(Integer employeeId, Integer skillId);
 }

@@ -5,6 +5,7 @@ import com.prm.domain.model.Employee;
 import com.prm.domain.model.Timesheet;
 import com.prm.domain.model.enums.EmployeeStatus;
 import com.prm.domain.model.enums.TimesheetStatus;
+import com.prm.application.service.SystemConfigService;
 import com.prm.domain.repository.AllocationRepository;
 import com.prm.domain.repository.EmployeeRepository;
 import com.prm.domain.repository.TimesheetRepository;
@@ -38,6 +39,7 @@ class EmployeeStatusSchedulerTest {
 	@Mock private EmployeeRepository employeeRepository;
 	@Mock private AllocationRepository allocationRepository;
 	@Mock private TimesheetRepository timesheetRepository;
+	@Mock private SystemConfigService systemConfigService;
 
 	@InjectMocks
 	private EmployeeStatusScheduler scheduler;
