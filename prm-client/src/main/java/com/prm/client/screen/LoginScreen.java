@@ -48,7 +48,6 @@ public class LoginScreen {
 		System.out.println();
 		System.out.println("╔══════════════════════════════════════════════╗");
 		System.out.println("║    PROJECT & RESOURCE MANAGEMENT TOOL        ║");
-		System.out.println("║    Learn & Code — Final Project              ║");
 		System.out.println("╚══════════════════════════════════════════════╝");
 		System.out.println();
 		System.out.println("1. Login");
