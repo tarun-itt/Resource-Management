@@ -16,4 +16,6 @@ public interface ResourceProfileSpringDataRepository
     List<ResourceProfileJpaEntity> findByAvailabilityStatus(String availabilityStatus);
 
     List<ResourceProfileJpaEntity> findByManagerId(Integer managerId);
+
+    List<ResourceProfileJpaEntity> findByManagerIdAndTimesheetFrozenTrue(Integer managerId);
 }

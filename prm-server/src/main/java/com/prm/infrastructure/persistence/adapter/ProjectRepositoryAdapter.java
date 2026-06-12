@@ -48,4 +48,11 @@ public class ProjectRepositoryAdapter implements ProjectRepository {
                 .map(ProjectMapper::toDomain)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public List<Project> findActiveAtRiskUnnotified() {
+        return springDataRepository.findActiveAtRiskUnnotified().stream()
+                .map(ProjectMapper::toDomain)
+                .collect(Collectors.toList());
+    }
 }

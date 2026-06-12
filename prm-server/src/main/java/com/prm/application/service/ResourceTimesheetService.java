@@ -9,13 +9,13 @@ import com.prm.application.dto.TimesheetResponse;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
-import com.prm.domain.model.Employee;
+import com.prm.domain.model.Resource;
 import com.prm.domain.model.Project;
 import com.prm.domain.model.Timesheet;
 import com.prm.domain.model.TimesheetEntry;
 import com.prm.domain.model.enums.TimesheetStatus;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
+import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.ProjectRepository;
 import com.prm.domain.repository.SystemConfigurationRepository;
 import com.prm.domain.repository.TimesheetRepository;
@@ -42,15 +42,15 @@ import java.util.stream.Collectors;
  * 5. Hours can only be logged for projects the employee was allocated to during that week.
  */
 @Service
-public class EmployeeTimesheetService {
+public class ResourceTimesheetService {
 
-	private final EmployeeRepository employeeRepository;
+	private final ResourceRepository employeeRepository;
 	private final TimesheetRepository timesheetRepository;
 	private final AllocationRepository allocationRepository;
 	private final ProjectRepository projectRepository;
 	private final SystemConfigurationRepository configRepository;
 
-	public EmployeeTimesheetService(EmployeeRepository employeeRepository,
+	public ResourceTimesheetService(ResourceRepository employeeRepository,
 			TimesheetRepository timesheetRepository,
 			AllocationRepository allocationRepository,
 			ProjectRepository projectRepository,
@@ -67,10 +67,19 @@ public class EmployeeTimesheetService {
 	/**
 	 * Screen 5.1 — Submit a weekly timesheet.
 	 * Validates all business rules before persisting.
+	 * Throws a {@link BusinessRuleViolationException} if the employee's timesheet
+	 * access has been frozen due to missed reminders (Notification 1 flow).
 	 */
 	public TimesheetResponse submitTimesheet(Integer employeeId, SubmitTimesheetRequest request) {
-		Employee employee = employeeRepository.findById(employeeId)
+		Resource employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
+
+		// Notification 1 — freeze check
+		if (employee.isTimesheetFrozen()) {
+			throw new BusinessRuleViolationException("TIMESHEET_ACCESS_FROZEN",
+					"Your timesheet access has been restricted due to a missed submission. "
+					+ "Please contact your reporting manager to restore access.");
+		}
 
 		LocalDate weekStart = request.getWeekStart();
 		validateWeekStart(weekStart);
@@ -95,7 +104,7 @@ public class EmployeeTimesheetService {
 	 * Screen 5.2 — List all timesheets (with entries) for the employee.
 	 */
 	public List<TimesheetResponse> getMyTimesheets(Integer employeeId) {
-		Employee employee = employeeRepository.findById(employeeId)
+		Resource employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
 		return timesheetRepository.findByUserId(employeeId).stream()
@@ -108,7 +117,7 @@ public class EmployeeTimesheetService {
 	 * Enforces that the timesheet belongs to the requesting employee.
 	 */
 	public TimesheetResponse getTimesheetDetail(Integer employeeId, Integer timesheetId) {
-		Employee employee = employeeRepository.findById(employeeId)
+		Resource employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
 		Timesheet timesheet = timesheetRepository.findById(timesheetId)
@@ -237,7 +246,7 @@ public class EmployeeTimesheetService {
 	private TimesheetResponse buildTimesheetResponse(Timesheet timesheet, String employeeName) {
 		TimesheetResponse response = new TimesheetResponse();
 		response.setTimesheetId(timesheet.getTimesheetId());
-		response.setEmployeeId(timesheet.getEmployeeId());
+		response.setEmployeeId(timesheet.getUserId());
 		response.setEmployeeName(employeeName);
 		response.setWeekStart(timesheet.getWeekStart());
 		response.setTotalHours(timesheet.getTotalHours());
@@ -264,7 +273,7 @@ public class EmployeeTimesheetService {
 	private AllocationResponse buildAllocationResponse(Allocation allocation) {
 		AllocationResponse response = new AllocationResponse();
 		response.setAllocationId(allocation.getAllocationId());
-		response.setEmployeeId(allocation.getEmployeeId());
+		response.setEmployeeId(allocation.getUserId());
 		response.setProjectId(allocation.getProjectId());
 		response.setProjectName(resolveProjectName(allocation.getProjectId()));
 		response.setUtilisationPercentage(allocation.getUtilisationPercentage());

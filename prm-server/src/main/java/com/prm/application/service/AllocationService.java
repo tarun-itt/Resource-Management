@@ -5,12 +5,12 @@ import com.prm.application.dto.CreateAllocationRequest;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
-import com.prm.domain.model.Employee;
+import com.prm.domain.model.Resource;
 import com.prm.domain.model.Project;
-import com.prm.domain.model.enums.EmployeeStatus;
+import com.prm.domain.model.enums.ResourceStatus;
 import com.prm.domain.model.enums.ProjectStatus;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
+import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.ProjectRepository;
 
 import org.springframework.stereotype.Service;
@@ -29,11 +29,11 @@ import java.util.stream.Collectors;
 public class AllocationService {
 
     private final AllocationRepository allocationRepository;
-    private final EmployeeRepository employeeRepository;
+    private final ResourceRepository employeeRepository;
     private final ProjectRepository projectRepository;
 
     public AllocationService(AllocationRepository allocationRepository,
-                              EmployeeRepository employeeRepository,
+                              ResourceRepository employeeRepository,
                               ProjectRepository projectRepository) {
         this.allocationRepository = allocationRepository;
         this.employeeRepository = employeeRepository;
@@ -86,7 +86,7 @@ public class AllocationService {
      */
     public AllocationResponse createAllocation(CreateAllocationRequest request) {
         // Rule 1: Employee must exist and be active
-        Employee employee = employeeRepository.findById(request.getEmployeeId())
+        Resource employee = employeeRepository.findById(request.getEmployeeId())
                 .orElseThrow(() -> new ResourceNotFoundException("Employee",
                         String.valueOf(request.getEmployeeId())));
         if (!employee.isActive()) {
@@ -121,7 +121,7 @@ public class AllocationService {
         }
 
         Allocation allocation = new Allocation();
-        allocation.setEmployeeId(request.getEmployeeId());
+        allocation.setUserId(request.getEmployeeId());
         allocation.setProjectId(request.getProjectId());
         allocation.setUtilisationPercentage(request.getUtilisationPercentage());
         allocation.setFromDate(request.getFromDate());
@@ -176,9 +176,9 @@ public class AllocationService {
                     .filter(a -> employeeId.equals(a.getUserId()))
                     .toList()
                     .isEmpty();
-            EmployeeStatus correctStatus = hasActiveAllocation
-                    ? EmployeeStatus.ALLOCATED
-                    : EmployeeStatus.BENCH;
+            ResourceStatus correctStatus = hasActiveAllocation
+                    ? ResourceStatus.ALLOCATED
+                    : ResourceStatus.BENCH;
             if (employee.getStatus() != correctStatus) {
                 employee.setStatus(correctStatus);
                 employeeRepository.save(employee);
@@ -189,7 +189,7 @@ public class AllocationService {
     private AllocationResponse buildAllocationResponse(Allocation allocation) {
         AllocationResponse response = new AllocationResponse();
         response.setAllocationId(allocation.getAllocationId());
-        response.setEmployeeId(allocation.getEmployeeId());
+        response.setEmployeeId(allocation.getUserId());
         response.setProjectId(allocation.getProjectId());
         response.setUtilisationPercentage(allocation.getUtilisationPercentage());
         response.setFromDate(allocation.getFromDate());
@@ -197,7 +197,7 @@ public class AllocationService {
         response.setActive(allocation.isActive());
 
         // Enrich with employee name
-        employeeRepository.findById(allocation.getEmployeeId())
+        employeeRepository.findById(allocation.getUserId())
                 .ifPresent(e -> response.setEmployeeName(e.getFullName()));
 
         // Enrich with project name

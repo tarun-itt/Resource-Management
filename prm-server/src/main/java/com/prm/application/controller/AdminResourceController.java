@@ -3,10 +3,14 @@ package com.prm.application.controller;
 import com.prm.application.dto.ApiResponse;
 import com.prm.application.dto.AssignManagerRequest;
 import com.prm.application.dto.AssignSkillRequest;
-import com.prm.application.dto.UpdateEmployeeRequest;
-import com.prm.application.service.EmployeeService;
-import com.prm.domain.model.Employee;
-import com.prm.domain.model.EmployeeSkill;
+import com.prm.application.dto.UpdateResourceRequest;
+import com.prm.application.service.ResourceService;
+import com.prm.domain.model.Resource;
+import com.prm.domain.model.UserSkill;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
 
@@ -37,99 +41,82 @@ import java.util.List;
  * POST   /api/admin/employees/{id}/skills                  → Add/update skill
  * DELETE /api/admin/employees/{id}/skills/{skillId}        → Remove skill
  */
+@Tag(name = "Admin – Employees", description = "Manage employee profiles and skills (Admin only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/admin/employees")
 @PreAuthorize("hasRole('ADMIN')")
-public class AdminEmployeeController {
+public class AdminResourceController {
 
-    private final EmployeeService employeeService;
+    private final ResourceService employeeService;
 
-    public AdminEmployeeController(EmployeeService employeeService) {
+    public AdminResourceController(ResourceService employeeService) {
         this.employeeService = employeeService;
     }
 
-    /**
-     * Screen 3.1.1 — View All Employees.
-     * Optional query params: ?status=BENCH|ALLOCATED  ?department=Engineering
-     */
+    @Operation(summary = "List all employees", description = "Screen 3.1.1 — Retrieve all employees. Filterable by status and department.")
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Employee>>> getAllEmployees(
+    public ResponseEntity<ApiResponse<List<Resource>>> getAllEmployees(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String department) {
         return ResponseEntity.ok(ApiResponse.success(employeeService.getAllEmployees(status, department)));
     }
 
-    /**
-     * Get a single employee profile by ID.
-     */
+    @Operation(summary = "Get employee by ID", description = "Retrieve a single employee profile by ID.")
     @GetMapping("/{employeeId}")
-    public ResponseEntity<ApiResponse<Employee>> getEmployee(@PathVariable Integer employeeId) {
+    public ResponseEntity<ApiResponse<Resource>> getEmployee(@PathVariable Integer employeeId) {
         return ResponseEntity.ok(ApiResponse.success(employeeService.getEmployeeById(employeeId)));
     }
 
-    /**
-     * Screen 3.1.2 — Update Employee Profile.
-     */
+    @Operation(summary = "Update employee profile", description = "Screen 3.1.2 — Update an employee's profile details.")
     @PutMapping("/{employeeId}")
-    public ResponseEntity<ApiResponse<Employee>> updateEmployee(
+    public ResponseEntity<ApiResponse<Resource>> updateEmployee(
             @PathVariable Integer employeeId,
-            @RequestBody UpdateEmployeeRequest request) {
+            @RequestBody UpdateResourceRequest request) {
 
-        Employee updated = employeeService.updateEmployee(employeeId, request);
+        Resource updated = employeeService.updateEmployee(employeeId, request);
         return ResponseEntity.ok(ApiResponse.success("Employee profile updated", updated));
     }
 
-    /**
-     * Deactivate an employee profile (soft delete).
-     */
+    @Operation(summary = "Deactivate employee", description = "Soft-delete an employee profile.")
     @PutMapping("/{employeeId}/deactivate")
     public ResponseEntity<ApiResponse<Void>> deactivateEmployee(@PathVariable Integer employeeId) {
         employeeService.deactivateEmployee(employeeId);
         return ResponseEntity.ok(ApiResponse.success("Employee deactivated"));
     }
 
-    /**
-     * Screen 3.1.4 — Assign Manager.
-     * Sets the manager_id on the employee record.
-     */
+    @Operation(summary = "Assign manager", description = "Screen 3.1.4 — Assign a manager to an employee.")
     @PutMapping("/{employeeId}/assign-manager")
-    public ResponseEntity<ApiResponse<Employee>> assignManager(
+    public ResponseEntity<ApiResponse<Resource>> assignManager(
             @PathVariable Integer employeeId,
             @Valid @RequestBody AssignManagerRequest request) {
 
-        Employee updated = employeeService.assignManager(employeeId, request);
+        Resource updated = employeeService.assignManager(employeeId, request);
         return ResponseEntity.ok(ApiResponse.success("Manager assigned successfully", updated));
     }
 
     // ── Skill Management ──────────────────────────────────────────────
 
-    /**
-     * Screen 3.1.3 — List skills for an employee.
-     */
+    @Operation(summary = "List employee skills", description = "Screen 3.1.3 — Retrieve all skills assigned to an employee.")
     @GetMapping("/{employeeId}/skills")
-    public ResponseEntity<ApiResponse<List<EmployeeSkill>>> getSkills(
+    public ResponseEntity<ApiResponse<List<UserSkill>>> getSkills(
             @PathVariable Integer employeeId) {
 
         return ResponseEntity.ok(ApiResponse.success(employeeService.getEmployeeSkills(employeeId)));
     }
 
-    /**
-     * Screen 3.1.3 — Add a skill or update proficiency level.
-     * Upsert behaviour: if the skill is already assigned, proficiency is updated.
-     */
+    @Operation(summary = "Add or update employee skill", description = "Screen 3.1.3 — Assign a skill or update its proficiency level (upsert).")
     @PostMapping("/{employeeId}/skills")
-    public ResponseEntity<ApiResponse<EmployeeSkill>> addOrUpdateSkill(
+    public ResponseEntity<ApiResponse<UserSkill>> addOrUpdateSkill(
             @PathVariable Integer employeeId,
             @Valid @RequestBody AssignSkillRequest request) {
 
-        EmployeeSkill result = employeeService.assignOrUpdateSkill(employeeId, request);
+        UserSkill result = employeeService.assignOrUpdateSkill(employeeId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Skill assigned successfully", result));
     }
 
-    /**
-     * Screen 3.1.3 — Remove a skill from an employee's profile.
-     */
+    @Operation(summary = "Remove employee skill", description = "Screen 3.1.3 — Remove a skill from an employee's profile.")
     @DeleteMapping("/{employeeId}/skills/{skillId}")
     public ResponseEntity<ApiResponse<Void>> removeSkill(
             @PathVariable Integer employeeId,

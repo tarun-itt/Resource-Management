@@ -21,6 +21,7 @@ public class Timesheet {
     private int totalHours;
     private TimesheetStatus status;
     private LocalDateTime submittedAt;
+    private int reminderCount;
     private List<TimesheetEntry> entries = new ArrayList<>();
 
     public Timesheet() {
@@ -102,5 +103,13 @@ public class Timesheet {
 
     public void setEntries(List<TimesheetEntry> entries) {
         this.entries = entries;
+    }
+
+    public int getReminderCount() {
+        return reminderCount;
+    }
+
+    public void setReminderCount(int reminderCount) {
+        this.reminderCount = reminderCount;
     }
 }

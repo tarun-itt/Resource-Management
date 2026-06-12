@@ -1,20 +1,20 @@
 package com.prm.application.service;
 
 import com.prm.application.dto.AllocationResponse;
-import com.prm.application.dto.EmployeeDashboardEntry;
-import com.prm.application.dto.EmployeeDetailResponse;
+import com.prm.application.dto.ResourceDashboardEntry;
+import com.prm.application.dto.ResourceDetailResponse;
 import com.prm.application.dto.ResourceDashboardResponse;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
-import com.prm.domain.model.Employee;
-import com.prm.domain.model.EmployeeSkill;
+import com.prm.domain.model.Resource;
+import com.prm.domain.model.UserSkill;
 import com.prm.domain.model.Project;
 import com.prm.domain.model.Timesheet;
-import com.prm.domain.model.enums.EmployeeStatus;
+import com.prm.domain.model.enums.ResourceStatus;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
-import com.prm.domain.repository.EmployeeSkillRepository;
+import com.prm.domain.repository.ResourceRepository;
+import com.prm.domain.repository.UserSkillRepository;
 import com.prm.domain.repository.ProjectRepository;
 import com.prm.domain.repository.TimesheetRepository;
 
@@ -35,14 +35,14 @@ public class ManagerDashboardService {
 
 	private static final int RECENT_ACTIVITY_WEEKS = 4;
 
-	private final EmployeeRepository employeeRepository;
-	private final EmployeeSkillRepository employeeSkillRepository;
+	private final ResourceRepository employeeRepository;
+	private final UserSkillRepository employeeSkillRepository;
 	private final AllocationRepository allocationRepository;
 	private final TimesheetRepository timesheetRepository;
 	private final ProjectRepository projectRepository;
 
-	public ManagerDashboardService(EmployeeRepository employeeRepository,
-			EmployeeSkillRepository employeeSkillRepository,
+	public ManagerDashboardService(ResourceRepository employeeRepository,
+			UserSkillRepository employeeSkillRepository,
 			AllocationRepository allocationRepository,
 			TimesheetRepository timesheetRepository,
 			ProjectRepository projectRepository) {
@@ -60,14 +60,14 @@ public class ManagerDashboardService {
 	 * Splits team members into bench and active buckets.
 	 */
 	public ResourceDashboardResponse buildDashboard(Integer managerUserId) {
-		List<Employee> teamMembers = employeeRepository.findByManagerId(managerUserId);
+		List<Resource> teamMembers = employeeRepository.findByManagerId(managerUserId);
 
-		List<EmployeeDashboardEntry> bench = new ArrayList<>();
-		List<EmployeeDashboardEntry> active = new ArrayList<>();
+		List<ResourceDashboardEntry> bench = new ArrayList<>();
+		List<ResourceDashboardEntry> active = new ArrayList<>();
 
-		for (Employee employee : teamMembers) {
-			EmployeeDashboardEntry entry = buildDashboardEntry(employee);
-			if (employee.getStatus() == EmployeeStatus.BENCH) {
+		for (Resource employee : teamMembers) {
+			ResourceDashboardEntry entry = buildDashboardEntry(employee);
+			if (employee.getStatus() == ResourceStatus.BENCH) {
 				bench.add(entry);
 			} else {
 				active.add(entry);
@@ -84,8 +84,8 @@ public class ManagerDashboardService {
 	 * Screen 4.1 [D] — Detailed view of a single team member.
 	 * Returns allocations and aggregated recent activity tags.
 	 */
-	public EmployeeDetailResponse getEmployeeDetail(Integer employeeId, Integer managerUserId) {
-		Employee employee = employeeRepository.findById(employeeId)
+	public ResourceDetailResponse getEmployeeDetail(Integer employeeId, Integer managerUserId) {
+		Resource employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
 		if (!managerUserId.equals(employee.getManagerId())) {
@@ -96,7 +96,7 @@ public class ManagerDashboardService {
 		LocalDate today = LocalDate.now();
 		int utilisation = allocationRepository.calculateOverlappingUtilisation(employeeId, today, today);
 
-		EmployeeDetailResponse response = new EmployeeDetailResponse();
+		ResourceDetailResponse response = new ResourceDetailResponse();
 		response.setEmployeeId(employee.getUserId());
 		response.setName(employee.getFullName());
 		response.setDepartment(employee.getDepartment());
@@ -111,19 +111,19 @@ public class ManagerDashboardService {
 
 	// ── Private Helpers ──────────────────────────────────────────────────
 
-	private EmployeeDashboardEntry buildDashboardEntry(Employee employee) {
+	private ResourceDashboardEntry buildDashboardEntry(Resource employee) {
 		LocalDate today = LocalDate.now();
 		int utilisation = allocationRepository.calculateOverlappingUtilisation(
 				employee.getUserId(), today, today);
 
-		EmployeeDashboardEntry entry = new EmployeeDashboardEntry();
+		ResourceDashboardEntry entry = new ResourceDashboardEntry();
 		entry.setEmployeeId(employee.getUserId());
 		entry.setName(employee.getFullName());
 		entry.setDepartment(employee.getDepartment());
 		entry.setStatus(employee.getStatus().name());
 		entry.setCurrentUtilisation(utilisation);
 
-		if (employee.getStatus() == EmployeeStatus.BENCH) {
+		if (employee.getStatus() == ResourceStatus.BENCH) {
 			entry.setSkills(buildSkillNames(employee.getUserId()));
 		}
 		return entry;
@@ -131,7 +131,7 @@ public class ManagerDashboardService {
 
 	private List<String> buildSkillNames(Integer employeeId) {
 		return employeeSkillRepository.findByUserId(employeeId).stream()
-				.map(EmployeeSkill::getSkillName)
+				.map(UserSkill::getSkillName)
 				.collect(Collectors.toList());
 	}
 

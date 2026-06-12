@@ -56,4 +56,10 @@ public interface TimesheetSpringDataRepository extends JpaRepository<TimesheetJp
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries " +
            "WHERE t.weekStart = :weekStart")
     List<TimesheetJpaEntity> findByWeekStart(@Param("weekStart") LocalDate weekStart);
+
+    @Query("SELECT t FROM TimesheetJpaEntity t " +
+           "WHERE t.status = 'MISSED' AND t.weekStart = :weekStart AND t.reminderCount = :reminderCount")
+    List<TimesheetJpaEntity> findMissedByWeekStartAndReminderCount(
+            @Param("weekStart") LocalDate weekStart,
+            @Param("reminderCount") int reminderCount);
 }

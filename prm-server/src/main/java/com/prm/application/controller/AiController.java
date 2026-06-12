@@ -3,8 +3,9 @@ package com.prm.application.controller;
 import com.prm.application.dto.AiSkillMatchRequest;
 import com.prm.application.dto.AiTextResponse;
 import com.prm.application.dto.ApiResponse;
+import com.prm.application.dto.TeamBuildRequest;
 import com.prm.application.service.AiService;
-import com.prm.application.service.SystemConfigService;
+import com.prm.application.service.LlmProviderService;
 
 import jakarta.validation.Valid;
 
@@ -21,8 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Manager REST endpoints for AI-assisted features (Screen 4.5).
  *
- * POST /api/manager/ai/skill-match             → Skill Match (natural language query)
+ * POST /api/manager/ai/skill-match              → Skill Match (natural language query)
  * GET  /api/manager/ai/risk-summary/{projectId} → Risk Summary (project health paragraph)
+ * POST /api/manager/ai/team-builder             → Team Builder (multi-role single-pass staffing)
  */
 @RestController
 @RequestMapping("/api/manager/ai")
@@ -30,11 +32,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiController {
 
     private final AiService aiService;
-    private final SystemConfigService systemConfigService;
+    private final LlmProviderService llmProviderService;
 
-    public AiController(AiService aiService, SystemConfigService systemConfigService) {
+    public AiController(AiService aiService, LlmProviderService llmProviderService) {
         this.aiService = aiService;
-        this.systemConfigService = systemConfigService;
+        this.llmProviderService = llmProviderService;
     }
 
     /**
@@ -48,7 +50,7 @@ public class AiController {
             Authentication authentication) {
         Integer managerUserId = (Integer) authentication.getCredentials();
         String result = aiService.skillMatch(managerUserId, request.getQuery(), request.getProjectId());
-        String provider = systemConfigService.getConfiguration().getLlmProvider();
+        String provider = llmProviderService.getActiveProvider().getName();
         return ResponseEntity.ok(ApiResponse.success(new AiTextResponse(result, provider)));
     }
 
@@ -63,7 +65,24 @@ public class AiController {
             Authentication authentication) {
         Integer managerUserId = (Integer) authentication.getCredentials();
         String result = aiService.riskSummary(managerUserId, projectId);
-        String provider = systemConfigService.getConfiguration().getLlmProvider();
+        String provider = llmProviderService.getActiveProvider().getName();
+        return ResponseEntity.ok(ApiResponse.success(new AiTextResponse(result, provider)));
+    }
+
+    /**
+     * Screen 4.5 option 3 — AI Team Builder.
+     * The manager submits a list of roles (each with required skills and optional
+     * proficiency). The AI performs a single-pass best-match assignment across the
+     * company-wide resource pool, never placing the same person in two roles.
+     * Unfilled roles include a plain-English gap explanation.
+     */
+    @PostMapping("/team-builder")
+    public ResponseEntity<ApiResponse<AiTextResponse>> teamBuilder(
+            @Valid @RequestBody TeamBuildRequest request,
+            Authentication authentication) {
+        Integer managerUserId = (Integer) authentication.getCredentials();
+        String result = aiService.buildTeam(managerUserId, request);
+        String provider = llmProviderService.getActiveProvider().getName();
         return ResponseEntity.ok(ApiResponse.success(new AiTextResponse(result, provider)));
     }
 }

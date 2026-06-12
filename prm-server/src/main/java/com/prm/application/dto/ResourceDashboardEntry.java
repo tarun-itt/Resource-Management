@@ -7,7 +7,7 @@ import java.util.List;
  * For BENCH employees, the skills list is populated.
  * For ALLOCATED employees, currentUtilisation reflects their today-active allocation total.
  */
-public class EmployeeDashboardEntry {
+public class ResourceDashboardEntry {
 
 	private Integer employeeId;
 	private String name;

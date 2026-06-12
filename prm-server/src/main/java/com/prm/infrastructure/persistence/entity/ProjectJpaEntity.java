@@ -2,6 +2,7 @@ package com.prm.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * JPA entity mapped to the "projects" database table.
@@ -37,6 +38,9 @@ public class ProjectJpaEntity {
 
     @Column(name = "total_story_points", nullable = false)
     private Integer totalStoryPoints = 0;
+
+    @Column(name = "at_risk_notified_at")
+    private LocalDateTime atRiskNotifiedAt;
 
     // ── Getters and Setters ─────────────────────────────────────
 
@@ -110,5 +114,13 @@ public class ProjectJpaEntity {
 
     public void setTotalStoryPoints(Integer totalStoryPoints) {
         this.totalStoryPoints = totalStoryPoints;
+    }
+
+    public LocalDateTime getAtRiskNotifiedAt() {
+        return atRiskNotifiedAt;
+    }
+
+    public void setAtRiskNotifiedAt(LocalDateTime atRiskNotifiedAt) {
+        this.atRiskNotifiedAt = atRiskNotifiedAt;
     }
 }

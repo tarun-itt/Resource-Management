@@ -6,6 +6,10 @@ import com.prm.application.dto.ResetPasswordRequest;
 import com.prm.application.service.UserService;
 import com.prm.domain.model.User;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -32,6 +36,8 @@ import java.util.List;
  * PUT    /api/admin/users/{userId}/deactivate     → Deactivate user
  * PUT    /api/admin/users/{userId}/reactivate     → Reactivate user
  */
+@Tag(name = "Admin – Users", description = "Manage user accounts (Admin only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/admin/users")
 @PreAuthorize("hasRole('ADMIN')")
@@ -43,9 +49,7 @@ public class AdminUserController {
         this.userService = userService;
     }
 
-    /**
-     * Screen 3.4.1 — Create User Account.
-     */
+    @Operation(summary = "Create user account", description = "Screen 3.4.1 — Create a new user account with a temporary password.")
     @PostMapping
     public ResponseEntity<ApiResponse<User>> createUser(
             @Valid @RequestBody CreateUserRequest request) {
@@ -55,28 +59,21 @@ public class AdminUserController {
                 .body(ApiResponse.success("User account created successfully", created));
     }
 
-    /**
-     * Screen 3.4.2 — View All Users.
-     */
+    @Operation(summary = "List all users", description = "Screen 3.4.2 — Retrieve all user accounts.")
     @GetMapping
     public ResponseEntity<ApiResponse<List<User>>> getAllUsers() {
         List<User> users = userService.getAllUsers();
         return ResponseEntity.ok(ApiResponse.success(users));
     }
 
-    /**
-     * Get a single user by ID.
-     */
+    @Operation(summary = "Get user by ID", description = "Retrieve a single user account by their ID.")
     @GetMapping("/{userId}")
     public ResponseEntity<ApiResponse<User>> getUserById(@PathVariable Integer userId) {
         User user = userService.getUserById(userId);
         return ResponseEntity.ok(ApiResponse.success(user));
     }
 
-    /**
-     * Screen 3.4.3 — Reset Password.
-     * Sets a new temporary password and forces change on next login.
-     */
+    @Operation(summary = "Reset user password", description = "Screen 3.4.3 — Set a new temporary password and force change on next login.")
     @PutMapping("/{userId}/reset-password")
     public ResponseEntity<ApiResponse<Void>> resetPassword(
             @PathVariable Integer userId,
@@ -86,10 +83,7 @@ public class AdminUserController {
         return ResponseEntity.ok(ApiResponse.success("Password reset successfully"));
     }
 
-    /**
-     * Deactivate a user account (soft delete).
-     * Cannot deactivate your own account.
-     */
+    @Operation(summary = "Deactivate user", description = "Soft-delete a user account. Cannot deactivate your own account.")
     @PutMapping("/{userId}/deactivate")
     public ResponseEntity<ApiResponse<Void>> deactivateUser(
             @PathVariable Integer userId,
@@ -100,9 +94,7 @@ public class AdminUserController {
         return ResponseEntity.ok(ApiResponse.success("User account deactivated"));
     }
 
-    /**
-     * Reactivate a previously deactivated user account.
-     */
+    @Operation(summary = "Reactivate user", description = "Reactivate a previously deactivated user account.")
     @PutMapping("/{userId}/reactivate")
     public ResponseEntity<ApiResponse<Void>> reactivateUser(@PathVariable Integer userId) {
         userService.reactivateUser(userId);

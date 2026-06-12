@@ -31,6 +31,12 @@ public class ResourceProfileJpaEntity {
     @Column(name = "availability_updated_at")
     private LocalDateTime availabilityUpdatedAt;
 
+    @Column(name = "timesheet_frozen", nullable = false)
+    private Boolean timesheetFrozen = false;
+
+    @Column(name = "frozen_at")
+    private LocalDateTime frozenAt;
+
     // ── Getters and Setters ─────────────────────────────────────
 
     public Integer getUserId() {
@@ -71,5 +77,21 @@ public class ResourceProfileJpaEntity {
 
     public void setAvailabilityUpdatedAt(LocalDateTime availabilityUpdatedAt) {
         this.availabilityUpdatedAt = availabilityUpdatedAt;
+    }
+
+    public Boolean getTimesheetFrozen() {
+        return timesheetFrozen;
+    }
+
+    public void setTimesheetFrozen(Boolean timesheetFrozen) {
+        this.timesheetFrozen = timesheetFrozen;
+    }
+
+    public LocalDateTime getFrozenAt() {
+        return frozenAt;
+    }
+
+    public void setFrozenAt(LocalDateTime frozenAt) {
+        this.frozenAt = frozenAt;
     }
 }

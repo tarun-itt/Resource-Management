@@ -5,9 +5,13 @@ import com.prm.application.dto.ApiResponse;
 import com.prm.application.dto.PendingTimesheetReminder;
 import com.prm.application.dto.SubmitTimesheetRequest;
 import com.prm.application.dto.TimesheetResponse;
-import com.prm.application.service.EmployeeService;
-import com.prm.application.service.EmployeeTimesheetService;
-import com.prm.domain.model.Employee;
+import com.prm.application.service.ResourceService;
+import com.prm.application.service.ResourceTimesheetService;
+import com.prm.domain.model.Resource;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
 
@@ -33,24 +37,23 @@ import java.util.List;
  * GET  /api/employee/timesheets/{id}             → View single timesheet detail
  * GET  /api/employee/allocations                 → View my current allocations
  */
+@Tag(name = "Employee", description = "Timesheet submission and allocation views (Employee only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/employee")
 @PreAuthorize("hasRole('EMPLOYEE')")
-public class EmployeeController {
+public class ResourceController {
 
-	private final EmployeeTimesheetService timesheetService;
-	private final EmployeeService employeeService;
+	private final ResourceTimesheetService timesheetService;
+	private final ResourceService employeeService;
 
-	public EmployeeController(EmployeeTimesheetService timesheetService,
-			EmployeeService employeeService) {
+	public ResourceController(ResourceTimesheetService timesheetService,
+			ResourceService employeeService) {
 		this.timesheetService = timesheetService;
 		this.employeeService = employeeService;
 	}
 
-	/**
-	 * Screen 5.1 — Submit a weekly timesheet.
-	 * Resolves the employee profile from the JWT's userId automatically.
-	 */
+	@Operation(summary = "Submit weekly timesheet", description = "Screen 5.1 — Submit a weekly timesheet for the authenticated employee.")
 	@PostMapping("/timesheets")
 	public ResponseEntity<ApiResponse<TimesheetResponse>> submitTimesheet(
 			@Valid @RequestBody SubmitTimesheetRequest request, Authentication authentication) {
@@ -60,9 +63,7 @@ public class EmployeeController {
 				.body(ApiResponse.success("Timesheet submitted successfully", created));
 	}
 
-	/**
-	 * Screen 5.2 — List all timesheets for the authenticated employee.
-	 */
+	@Operation(summary = "List my timesheets", description = "Screen 5.2 — Retrieve all timesheets for the authenticated employee.")
 	@GetMapping("/timesheets")
 	public ResponseEntity<ApiResponse<List<TimesheetResponse>>> getMyTimesheets(
 			Authentication authentication) {
@@ -70,9 +71,7 @@ public class EmployeeController {
 		return ResponseEntity.ok(ApiResponse.success(timesheetService.getMyTimesheets(employeeId)));
 	}
 
-	/**
-	 * Screen 5 reminder banner — Check for a missing timesheet from last week.
-	 */
+	@Operation(summary = "Get pending timesheet reminder", description = "Check for a missing timesheet from last week. Returns a reminder banner payload.")
 	@GetMapping("/timesheets/reminder")
 	public ResponseEntity<ApiResponse<PendingTimesheetReminder>> getPendingReminder(
 			Authentication authentication) {
@@ -80,9 +79,7 @@ public class EmployeeController {
 		return ResponseEntity.ok(ApiResponse.success(timesheetService.getPendingReminder(employeeId)));
 	}
 
-	/**
-	 * Screen 5.2 [V] — Detailed view of a single timesheet with activity tags.
-	 */
+	@Operation(summary = "Get timesheet detail", description = "Screen 5.2 [V] — Detailed view of a single timesheet with activity tags.")
 	@GetMapping("/timesheets/{timesheetId}")
 	public ResponseEntity<ApiResponse<TimesheetResponse>> getTimesheetDetail(
 			@PathVariable Integer timesheetId, Authentication authentication) {
@@ -91,9 +88,7 @@ public class EmployeeController {
 				ApiResponse.success(timesheetService.getTimesheetDetail(employeeId, timesheetId)));
 	}
 
-	/**
-	 * Screen 5.3 — View all active allocations for the authenticated employee.
-	 */
+	@Operation(summary = "List my allocations", description = "Screen 5.3 — Retrieve all active allocations for the authenticated employee.")
 	@GetMapping("/allocations")
 	public ResponseEntity<ApiResponse<List<AllocationResponse>>> getMyAllocations(
 			Authentication authentication) {

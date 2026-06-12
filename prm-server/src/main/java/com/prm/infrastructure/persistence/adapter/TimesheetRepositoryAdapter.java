@@ -85,4 +85,13 @@ public class TimesheetRepositoryAdapter implements TimesheetRepository {
                 .map(TimesheetMapper::toDomain)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public List<Timesheet> findMissedByWeekStartAndReminderCount(LocalDate weekStart, int reminderCount) {
+        return springDataRepository
+                .findMissedByWeekStartAndReminderCount(weekStart, reminderCount)
+                .stream()
+                .map(TimesheetMapper::toDomain)
+                .collect(Collectors.toList());
+    }
 }

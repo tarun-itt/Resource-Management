@@ -5,6 +5,10 @@ import com.prm.application.dto.UpdateSystemConfigRequest;
 import com.prm.application.service.SystemConfigService;
 import com.prm.domain.model.SystemConfiguration;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
@@ -21,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
  * GET  /api/admin/system-config → View current settings
  * PUT  /api/admin/system-config → Update settings
  */
+@Tag(name = "Admin – System Config", description = "Manage system configuration (Admin only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/admin/system-config")
 @PreAuthorize("hasRole('ADMIN')")
@@ -32,17 +38,13 @@ public class AdminSystemConfigController {
         this.systemConfigService = systemConfigService;
     }
 
-    /**
-     * Screen 3.4.4 — View system configuration.
-     */
+    @Operation(summary = "Get system configuration", description = "Screen 3.4.4 — View current system settings (LLM, scheduler, max hours).")
     @GetMapping
     public ResponseEntity<ApiResponse<SystemConfiguration>> getConfiguration() {
         return ResponseEntity.ok(ApiResponse.success(systemConfigService.getConfiguration()));
     }
 
-    /**
-     * Screen 3.4.4 — Update system configuration (LLM, scheduler, max hours).
-     */
+    @Operation(summary = "Update system configuration", description = "Screen 3.4.4 — Update system settings (LLM provider, scheduler interval, max billable hours).")
     @PutMapping
     public ResponseEntity<ApiResponse<SystemConfiguration>> updateConfiguration(
             @Valid @RequestBody UpdateSystemConfigRequest request) {

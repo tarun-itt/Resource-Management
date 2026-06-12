@@ -4,14 +4,14 @@ package com.prm.application.dto;
  * Request body for updating an employee profile.
  * All fields are optional — only non-null values are applied.
  */
-public class UpdateEmployeeRequest {
+public class UpdateResourceRequest {
 
     private String fullName;
     private String email;
     private String department;
     private String designation;
 
-    public UpdateEmployeeRequest() {
+    public UpdateResourceRequest() {
     }
 
     public String getFullName() {

@@ -8,24 +8,24 @@ import java.util.List;
  */
 public class ResourceDashboardResponse {
 
-	private List<EmployeeDashboardEntry> benchEmployees;
-	private List<EmployeeDashboardEntry> activeEmployees;
+	private List<ResourceDashboardEntry> benchEmployees;
+	private List<ResourceDashboardEntry> activeEmployees;
 
 	// ── Getters and Setters ──────────────────────────────────────────────
 
-	public List<EmployeeDashboardEntry> getBenchEmployees() {
+	public List<ResourceDashboardEntry> getBenchEmployees() {
 		return benchEmployees;
 	}
 
-	public void setBenchEmployees(List<EmployeeDashboardEntry> benchEmployees) {
+	public void setBenchEmployees(List<ResourceDashboardEntry> benchEmployees) {
 		this.benchEmployees = benchEmployees;
 	}
 
-	public List<EmployeeDashboardEntry> getActiveEmployees() {
+	public List<ResourceDashboardEntry> getActiveEmployees() {
 		return activeEmployees;
 	}
 
-	public void setActiveEmployees(List<EmployeeDashboardEntry> activeEmployees) {
+	public void setActiveEmployees(List<ResourceDashboardEntry> activeEmployees) {
 		this.activeEmployees = activeEmployees;
 	}
 }

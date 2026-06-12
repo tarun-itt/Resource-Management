@@ -1,9 +1,13 @@
 package com.prm.application.controller;
 
 import com.prm.application.dto.ApiResponse;
-import com.prm.application.dto.EmployeeDetailResponse;
+import com.prm.application.dto.ResourceDetailResponse;
 import com.prm.application.dto.ResourceDashboardResponse;
 import com.prm.application.service.ManagerDashboardService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
  * GET  /api/manager/dashboard                          → Team dashboard (bench + active split)
  * GET  /api/manager/dashboard/employees/{employeeId}   → Employee drill-down detail
  */
+@Tag(name = "Manager – Dashboard", description = "Team resource dashboard (Manager only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/manager/dashboard")
 @PreAuthorize("hasRole('MANAGER')")
@@ -30,9 +36,7 @@ public class ManagerDashboardController {
 		this.dashboardService = dashboardService;
 	}
 
-	/**
-	 * Screen 4.1 — Resource dashboard scoped to the manager's own team.
-	 */
+	@Operation(summary = "Get team dashboard", description = "Screen 4.1 — Team resource dashboard split by bench / active, scoped to the manager's own team.")
 	@GetMapping
 	public ResponseEntity<ApiResponse<ResourceDashboardResponse>> getDashboard(
 			Authentication authentication) {
@@ -41,14 +45,12 @@ public class ManagerDashboardController {
 		return ResponseEntity.ok(ApiResponse.success(dashboard));
 	}
 
-	/**
-	 * Screen 4.1 [D] — Detailed view of a single employee in the manager's team.
-	 */
+	@Operation(summary = "Get employee detail", description = "Screen 4.1 [D] — Detailed view of a single employee in the manager's team.")
 	@GetMapping("/employees/{employeeId}")
-	public ResponseEntity<ApiResponse<EmployeeDetailResponse>> getEmployeeDetail(
+	public ResponseEntity<ApiResponse<ResourceDetailResponse>> getEmployeeDetail(
 			@PathVariable Integer employeeId, Authentication authentication) {
 		Integer managerUserId = (Integer) authentication.getCredentials();
-		EmployeeDetailResponse detail = dashboardService.getEmployeeDetail(employeeId, managerUserId);
+		ResourceDetailResponse detail = dashboardService.getEmployeeDetail(employeeId, managerUserId);
 		return ResponseEntity.ok(ApiResponse.success(detail));
 	}
 }

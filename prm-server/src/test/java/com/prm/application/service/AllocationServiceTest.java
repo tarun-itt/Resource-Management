@@ -5,13 +5,13 @@ import com.prm.application.dto.CreateAllocationRequest;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
-import com.prm.domain.model.Employee;
+import com.prm.domain.model.Resource;
 import com.prm.domain.model.Project;
-import com.prm.domain.model.enums.EmployeeStatus;
+import com.prm.domain.model.enums.ResourceStatus;
 import com.prm.domain.model.enums.ProjectHealth;
 import com.prm.domain.model.enums.ProjectStatus;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
+import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.ProjectRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +43,7 @@ import static org.mockito.Mockito.*;
 class AllocationServiceTest {
 
     @Mock AllocationRepository allocationRepository;
-    @Mock EmployeeRepository   employeeRepository;
+    @Mock ResourceRepository   employeeRepository;
     @Mock ProjectRepository    projectRepository;
 
     @InjectMocks AllocationService allocationService;
@@ -53,16 +53,16 @@ class AllocationServiceTest {
     private static final Integer EMP_ID  = 10;
     private static final Integer PROJ_ID = 20;
 
-    private Employee activeEmployee;
+    private Resource activeEmployee;
     private Project  activeProject;
 
     @BeforeEach
     void setUpFixtures() {
-        activeEmployee = new Employee(
+        activeEmployee = new Resource(
                 EMP_ID, 5,
                 "Alice Dev", "alice@test.local",
                 "Engineering", "Java Developer",
-                EmployeeStatus.BENCH, true);
+                ResourceStatus.BENCH, true);
 
         activeProject = new Project(
                 PROJ_ID, 5,

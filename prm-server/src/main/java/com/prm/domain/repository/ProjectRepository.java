@@ -20,4 +20,10 @@ public interface ProjectRepository {
      * Find all projects managed by a specific manager.
      */
     List<Project> findByManagerId(Integer managerId);
+
+    /**
+     * Return all ACTIVE projects whose health is AT_RISK and that have not yet
+     * received an at-risk notification (at_risk_notified_at IS NULL).
+     */
+    List<Project> findActiveAtRiskUnnotified();
 }
