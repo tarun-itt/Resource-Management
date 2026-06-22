@@ -5,6 +5,7 @@ import com.prm.client.api.ApiResponse;
 import com.prm.client.util.ConsoleFormatter;
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,11 +13,13 @@ import java.util.Scanner;
 
 /**
  * Screen 4.5 — AI Assistant.
- * Two capabilities:
- *   1. Skill Match  — describe a resource need in plain English; get AI-ranked
- *                     suggestions from the manager's own team roster.
- *   2. Risk Summary — select one of the manager's projects; get an AI-generated
- *                     plain-English health paragraph.
+ * Three capabilities:
+ *   1. Skill Match   — describe a resource need in plain English; get AI-ranked
+ *                      suggestions from the company-wide resource pool.
+ *   2. Risk Summary  — select one of the manager's projects; get an AI-generated
+ *                      plain-English health paragraph.
+ *   3. Team Builder  — define every role with required skills; AI assigns the best
+ *                      available employee to each role in one pass and explains gaps.
  */
 public class AiAssistantScreen {
 
@@ -38,7 +41,8 @@ public class AiAssistantScreen {
 			switch (option) {
 				case "1" -> skillMatch();
 				case "2" -> riskSummary();
-				case "3" -> running = false;
+				case "3" -> teamBuilder();
+				case "4" -> running = false;
 				default -> System.out.println("\n⚠ Invalid option.\n");
 			}
 		}
@@ -52,7 +56,8 @@ public class AiAssistantScreen {
 		ConsoleFormatter.printBlankLine();
 		System.out.println("1. Skill Match    — Find best employees for a project requirement");
 		System.out.println("2. Risk Summary   — Get a health analysis for a project");
-		System.out.println("3. Back");
+		System.out.println("3. Team Builder   — Staff a whole team by defining roles and skills");
+		System.out.println("4. Back");
 		ConsoleFormatter.printBlankLine();
 		System.out.print("Enter option: ");
 	}
@@ -187,6 +192,88 @@ public class AiAssistantScreen {
 			ConsoleFormatter.printBlankLine();
 			ConsoleFormatter.printSeparator();
 			System.out.println("  Note: AI-generated from milestone and timesheet data. Provider: " + provider);
+		}
+
+		System.out.print("\n[B] Back: ");
+		consoleInput.nextLine();
+	}
+
+	// ── Team Builder ───────────────────────────────────────────────
+
+	@SuppressWarnings("unchecked")
+	public void teamBuilder() {
+		ConsoleFormatter.printBlankLine();
+		ConsoleFormatter.printBoxTop();
+		ConsoleFormatter.printBoxLine("TEAM BUILDER");
+		ConsoleFormatter.printBoxBottom();
+		ConsoleFormatter.printBlankLine();
+		System.out.println("  Define the roles you need to fill. The AI will assign the best");
+		System.out.println("  available employee to each role in a single pass.");
+		ConsoleFormatter.printBlankLine();
+
+		List<Map<String, Object>> roles = new ArrayList<>();
+
+		while (true) {
+			System.out.printf("  Role #%d name (or leave blank to finish): ", roles.size() + 1);
+			String roleName = consoleInput.nextLine().trim();
+			if (roleName.isEmpty()) {
+				if (roles.isEmpty()) {
+					System.out.println("\n✗ You must define at least one role.");
+					continue;
+				}
+				break;
+			}
+
+			System.out.print("  Required skills (comma-separated, e.g. Java, Spring Boot): ");
+			String skillsInput = consoleInput.nextLine().trim();
+			if (skillsInput.isEmpty()) {
+				System.out.println("  ✗ Skills cannot be empty. Please re-enter this role.");
+				continue;
+			}
+			List<String> skills = new ArrayList<>();
+			for (String s : skillsInput.split(",")) {
+				String trimmed = s.trim();
+				if (!trimmed.isEmpty()) skills.add(trimmed);
+			}
+
+			System.out.print("  Proficiency level (e.g. Senior / Mid / Junior, or leave blank): ");
+			String proficiency = consoleInput.nextLine().trim();
+
+			Map<String, Object> role = new HashMap<>();
+			role.put("roleName", roleName);
+			role.put("requiredSkills", skills);
+			if (!proficiency.isEmpty()) role.put("proficiency", proficiency);
+
+			roles.add(role);
+			System.out.printf("  ✓ Role \"%s\" added.%n%n", roleName);
+		}
+
+		System.out.println("\n  Searching company-wide resource pool... (calling AI)");
+		ConsoleFormatter.printSeparator();
+
+		Map<String, Object> body = new HashMap<>();
+		body.put("roles", roles);
+
+		ApiResponse<Map<String, Object>> response = apiClient.post(
+				"/api/manager/ai/team-builder",
+				body,
+				new TypeReference<>() {});
+
+		if (!response.isSuccessful()) {
+			System.out.println("\n✗ " + response.getErrorMessage());
+		} else {
+			Map<String, Object> data = (Map<String, Object>) response.getBody().get("data");
+			String result   = String.valueOf(data.get("result"));
+			String provider = String.valueOf(data.get("provider"));
+
+			ConsoleFormatter.printBlankLine();
+			ConsoleFormatter.printBoxTop();
+			ConsoleFormatter.printBoxLine("AI TEAM PLAN  |  Provider: " + provider);
+			ConsoleFormatter.printBoxBottom();
+			ConsoleFormatter.printBlankLine();
+			System.out.println(result);
+			ConsoleFormatter.printSeparator();
+			System.out.println("  Note: AI-generated suggestions. Verify and coordinate with other managers before allocating.");
 		}
 
 		System.out.print("\n[B] Back: ");

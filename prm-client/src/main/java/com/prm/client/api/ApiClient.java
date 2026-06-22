@@ -22,7 +22,7 @@ import java.util.Map;
  */
 public class ApiClient {
 
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(120);
     private static final String CONTENT_TYPE_JSON = "application/json";
 
     private final String serverBaseUrl;
