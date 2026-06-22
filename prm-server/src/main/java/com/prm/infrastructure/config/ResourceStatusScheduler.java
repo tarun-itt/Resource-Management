@@ -18,6 +18,7 @@ import com.prm.domain.repository.MilestoneRepository;
 import com.prm.domain.repository.ProjectRepository;
 import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.TimesheetRepository;
+import com.prm.domain.repository.UserRepository;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,6 +60,7 @@ public class ResourceStatusScheduler implements SchedulingConfigurer {
 	private static final Logger logger = LoggerFactory.getLogger(ResourceStatusScheduler.class);
 
 	private final ResourceRepository employeeRepository;
+	private final UserRepository userRepository;
 	private final AllocationRepository allocationRepository;
 	private final TimesheetRepository timesheetRepository;
 	private final ProjectRepository projectRepository;
@@ -68,6 +70,7 @@ public class ResourceStatusScheduler implements SchedulingConfigurer {
 	private final AiService aiService;
 
 	public ResourceStatusScheduler(ResourceRepository employeeRepository,
+			UserRepository userRepository,
 			AllocationRepository allocationRepository,
 			TimesheetRepository timesheetRepository,
 			ProjectRepository projectRepository,
@@ -76,6 +79,7 @@ public class ResourceStatusScheduler implements SchedulingConfigurer {
 			EmailService emailService,
 			@Lazy AiService aiService) {
 		this.employeeRepository = employeeRepository;
+		this.userRepository = userRepository;
 		this.allocationRepository = allocationRepository;
 		this.timesheetRepository = timesheetRepository;
 		this.projectRepository = projectRepository;
@@ -247,10 +251,21 @@ public class ResourceStatusScheduler implements SchedulingConfigurer {
 			employeeRepository.setTimesheetFrozen(employeeId, true);
 			frozen++;
 
-			// Notify employee and manager
-			Resource manager = employee.getManagerId() != null
-					? employeeRepository.findById(employee.getManagerId()).orElse(null)
-					: null;
+			// Notify employee and manager.
+			// First try resource_profiles (employees); if not found, fall back to users table
+			// so that managers who have no resource_profiles row are still resolved correctly.
+			Resource manager = null;
+			if (employee.getManagerId() != null) {
+				manager = employeeRepository.findById(employee.getManagerId()).orElseGet(() ->
+					userRepository.findById(employee.getManagerId())
+						.map(u -> {
+							Resource r = new Resource(
+									u.getUserId(), null, u.getFullName(), u.getEmail(),
+									null, null, null, u.isActive());
+							return r;
+						}).orElse(null)
+				);
+			}
 			try {
 				emailService.sendTimesheetFreezeNotification(employee, manager, lastWeekStart);
 			} catch (Exception e) {
