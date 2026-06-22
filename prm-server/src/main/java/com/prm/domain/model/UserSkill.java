@@ -7,7 +7,7 @@ import com.prm.domain.model.enums.ProficiencyLevel;
  * and a skill, including the proficiency level.
  * This is the domain equivalent of the employee_skills join table.
  */
-public class EmployeeSkill {
+public class UserSkill {
 
     /** user_id of the resource who has this skill (references users.id / user_skills.user_id). */
     private Integer userId;
@@ -17,10 +17,10 @@ public class EmployeeSkill {
     private ProficiencyLevel proficiencyLevel;
     private boolean active = true;
 
-    public EmployeeSkill() {
+    public UserSkill() {
     }
 
-    public EmployeeSkill(Integer userId, Integer skillId, String skillName,
+    public UserSkill(Integer userId, Integer skillId, String skillName,
                          String skillCategory, ProficiencyLevel proficiencyLevel) {
         this.userId = userId;
         this.skillId = skillId;

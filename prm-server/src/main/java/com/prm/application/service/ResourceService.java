@@ -2,20 +2,20 @@ package com.prm.application.service;
 
 import com.prm.application.dto.AssignManagerRequest;
 import com.prm.application.dto.AssignSkillRequest;
-import com.prm.application.dto.UpdateEmployeeRequest;
+import com.prm.application.dto.UpdateResourceRequest;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.DuplicateResourceException;
 import com.prm.domain.exception.ResourceNotFoundException;
-import com.prm.domain.model.Employee;
-import com.prm.domain.model.EmployeeSkill;
+import com.prm.domain.model.Resource;
+import com.prm.domain.model.UserSkill;
 import com.prm.domain.model.Skill;
 import com.prm.domain.model.User;
-import com.prm.domain.model.enums.EmployeeStatus;
+import com.prm.domain.model.enums.ResourceStatus;
 import com.prm.domain.model.enums.ProficiencyLevel;
 import com.prm.domain.model.enums.UserRole;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
-import com.prm.domain.repository.EmployeeSkillRepository;
+import com.prm.domain.repository.ResourceRepository;
+import com.prm.domain.repository.UserSkillRepository;
 import com.prm.domain.repository.SkillRepository;
 import com.prm.domain.repository.UserRepository;
 
@@ -30,16 +30,16 @@ import java.util.List;
  * Covers Screens 3.1.1 — 3.1.4 from the BRD.
  */
 @Service
-public class EmployeeService {
+public class ResourceService {
 
-    private final EmployeeRepository employeeRepository;
-    private final EmployeeSkillRepository employeeSkillRepository;
+    private final ResourceRepository employeeRepository;
+    private final UserSkillRepository employeeSkillRepository;
     private final SkillRepository skillRepository;
     private final UserRepository userRepository;
     private final AllocationRepository allocationRepository;
 
-    public EmployeeService(EmployeeRepository employeeRepository,
-                           EmployeeSkillRepository employeeSkillRepository,
+    public ResourceService(ResourceRepository employeeRepository,
+                           UserSkillRepository employeeSkillRepository,
                            SkillRepository skillRepository,
                            UserRepository userRepository,
                            AllocationRepository allocationRepository) {
@@ -54,11 +54,11 @@ public class EmployeeService {
      * List all employees, with optional filters.
      * Active-only unless both status and department are null (returns all active).
      */
-    public List<Employee> getAllEmployees(String status, String department) {
+    public List<Resource> getAllEmployees(String status, String department) {
         if (status != null && !status.isBlank()) {
-            EmployeeStatus employeeStatus;
+            ResourceStatus employeeStatus;
             try {
-                employeeStatus = EmployeeStatus.valueOf(status.toUpperCase());
+                employeeStatus = ResourceStatus.valueOf(status.toUpperCase());
             } catch (IllegalArgumentException e) {
                 throw new BusinessRuleViolationException("INVALID_STATUS",
                         "Status must be one of: BENCH, ALLOCATED");
@@ -74,14 +74,14 @@ public class EmployeeService {
     /**
      * List all active employees (not deactivated).
      */
-    public List<Employee> getActiveEmployees() {
+    public List<Resource> getActiveEmployees() {
         return employeeRepository.findAllActive();
     }
 
     /**
      * Get a single employee by ID.
      */
-    public Employee getEmployeeById(Integer employeeId) {
+    public Resource getEmployeeById(Integer employeeId) {
         return employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
     }
@@ -90,7 +90,7 @@ public class EmployeeService {
      * Get the employee profile linked to a specific user account.
      * userId IS the primary key of resource_profiles, so this is the same as findById.
      */
-    public Employee getEmployeeByUserId(Integer userId) {
+    public Resource getEmployeeByUserId(Integer userId) {
         return employeeRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee profile", "userId=" + userId));
     }
@@ -99,8 +99,8 @@ public class EmployeeService {
      * Update editable fields on an employee profile.
      * Only non-null fields in the request are applied.
      */
-    public Employee updateEmployee(Integer employeeId, UpdateEmployeeRequest request) {
-        Employee employee = employeeRepository.findById(employeeId)
+    public Resource updateEmployee(Integer employeeId, UpdateResourceRequest request) {
+        Resource employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
         if (request.getFullName() != null && !request.getFullName().isBlank()) {
@@ -128,7 +128,7 @@ public class EmployeeService {
      */
     @Transactional
     public void deactivateEmployee(Integer employeeId) {
-        Employee employee = employeeRepository.findById(employeeId)
+        Resource employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
         if (!employee.isActive()) {
             throw new BusinessRuleViolationException("ALREADY_INACTIVE",
@@ -162,8 +162,8 @@ public class EmployeeService {
      * Assign a manager to an employee (Admin action — Screen 3.1.4).
      * Validates that the manager user exists and has the MANAGER role.
      */
-    public Employee assignManager(Integer employeeId, AssignManagerRequest request) {
-        Employee employee = employeeRepository.findById(employeeId)
+    public Resource assignManager(Integer employeeId, AssignManagerRequest request) {
+        Resource employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
         User managerUser = userRepository.findById(request.getManagerUserId())
@@ -183,7 +183,7 @@ public class EmployeeService {
     /**
      * Get all skills for an employee.
      */
-    public List<EmployeeSkill> getEmployeeSkills(Integer employeeId) {
+    public List<UserSkill> getEmployeeSkills(Integer employeeId) {
         // Ensure the employee exists first
         employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
@@ -194,7 +194,7 @@ public class EmployeeService {
      * Add a skill to an employee's profile or update proficiency if it already exists.
      * The skill is auto-created in the skills catalogue if it doesn't exist yet.
      */
-    public EmployeeSkill assignOrUpdateSkill(Integer employeeId, AssignSkillRequest request) {
+    public UserSkill assignOrUpdateSkill(Integer employeeId, AssignSkillRequest request) {
         // Validate employee exists
         employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
@@ -232,7 +232,7 @@ public class EmployeeService {
         // Save or update: Spring Data's save() performs an INSERT when the composite PK
         // (employee_id, skill_id) is new, or an UPDATE when it already exists.
         // Setting active=true handles the case where the skill was previously removed.
-        EmployeeSkill employeeSkill = new EmployeeSkill();
+        UserSkill employeeSkill = new UserSkill();
         employeeSkill.setUserId(employeeId);
         employeeSkill.setSkillId(skill.getSkillId());
         employeeSkill.setSkillName(skill.getName());

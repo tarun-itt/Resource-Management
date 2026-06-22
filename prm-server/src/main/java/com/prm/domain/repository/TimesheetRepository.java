@@ -28,4 +28,10 @@ public interface TimesheetRepository {
     List<Timesheet> findByUserIdSince(Integer userId, LocalDate since);
 
     List<Timesheet> findByWeekStart(LocalDate weekStart);
+
+    /**
+     * Find MISSED timesheets for a given week that have exactly the given
+     * reminder count. Used by the scheduler to send Reminder 2 and freeze.
+     */
+    List<Timesheet> findMissedByWeekStartAndReminderCount(LocalDate weekStart, int reminderCount);
 }

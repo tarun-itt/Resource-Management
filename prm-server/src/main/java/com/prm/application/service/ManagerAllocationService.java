@@ -5,10 +5,10 @@ import com.prm.application.dto.CreateAllocationRequest;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
-import com.prm.domain.model.Employee;
+import com.prm.domain.model.Resource;
 import com.prm.domain.model.Project;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
+import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.ProjectRepository;
 
 import org.springframework.stereotype.Service;
@@ -28,12 +28,12 @@ public class ManagerAllocationService {
 	private final AllocationService allocationService;
 	private final AllocationRepository allocationRepository;
 	private final ProjectRepository projectRepository;
-	private final EmployeeRepository employeeRepository;
+	private final ResourceRepository employeeRepository;
 
 	public ManagerAllocationService(AllocationService allocationService,
 			AllocationRepository allocationRepository,
 			ProjectRepository projectRepository,
-			EmployeeRepository employeeRepository) {
+			ResourceRepository employeeRepository) {
 		this.allocationService = allocationService;
 		this.allocationRepository = allocationRepository;
 		this.projectRepository = projectRepository;
@@ -83,7 +83,7 @@ public class ManagerAllocationService {
 	}
 
 	private void assertEmployeeBelongsToTeam(Integer employeeId, Integer managerUserId) {
-		Employee employee = employeeRepository.findById(employeeId)
+		Resource employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 		if (!managerUserId.equals(employee.getManagerId())) {
 			throw new BusinessRuleViolationException("ACCESS_DENIED",

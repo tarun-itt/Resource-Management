@@ -1,6 +1,6 @@
 package com.prm;
 
-import com.prm.infrastructure.config.EmployeeStatusScheduler;
+import com.prm.infrastructure.config.ResourceStatusScheduler;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -74,7 +74,7 @@ class PrmEndToEndTest {
 
     /** Mock the scheduler so it does not mutate test data mid-test. */
     @MockBean
-    private EmployeeStatusScheduler scheduler;
+    private ResourceStatusScheduler scheduler;
 
     // ── Test data setup / teardown ─────────────────────────────────────────
 

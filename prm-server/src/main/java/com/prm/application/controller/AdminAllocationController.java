@@ -5,6 +5,10 @@ import com.prm.application.dto.ApiResponse;
 import com.prm.application.dto.CreateAllocationRequest;
 import com.prm.application.service.AllocationService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -30,6 +34,8 @@ import java.util.List;
  * POST /api/admin/allocations                          → Create allocation (with 100% cap check)
  * PUT  /api/admin/allocations/{id}/end                 → End (deactivate) an allocation
  */
+@Tag(name = "Admin – Allocations", description = "Manage resource allocations (Admin only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/admin/allocations")
 @PreAuthorize("hasRole('ADMIN')")
@@ -41,10 +47,7 @@ public class AdminAllocationController {
         this.allocationService = allocationService;
     }
 
-    /**
-     * Screen 3.3 — View all active allocations.
-     * Optional query params to filter by employeeId or projectId.
-     */
+    @Operation(summary = "List all allocations", description = "Screen 3.3 — Retrieve active allocations. Filterable by employeeId or projectId.")
     @GetMapping
     public ResponseEntity<ApiResponse<List<AllocationResponse>>> getAllAllocations(
             @RequestParam(required = false) Integer employeeId,
@@ -63,10 +66,7 @@ public class AdminAllocationController {
         return ResponseEntity.ok(ApiResponse.success(result));
     }
 
-    /**
-     * Create a new resource allocation.
-     * Enforces the 100% total utilisation cap across overlapping date ranges.
-     */
+    @Operation(summary = "Create allocation", description = "Allocate an employee to a project. Enforces 100% total utilisation cap.")
     @PostMapping
     public ResponseEntity<ApiResponse<AllocationResponse>> createAllocation(
             @Valid @RequestBody CreateAllocationRequest request) {
@@ -76,9 +76,7 @@ public class AdminAllocationController {
                 .body(ApiResponse.success("Allocation created successfully", created));
     }
 
-    /**
-     * End (deactivate) an active allocation.
-     */
+    @Operation(summary = "End allocation", description = "Deactivate an active allocation.")
     @PutMapping("/{allocationId}/end")
     public ResponseEntity<ApiResponse<Void>> endAllocation(
             @PathVariable Integer allocationId) {

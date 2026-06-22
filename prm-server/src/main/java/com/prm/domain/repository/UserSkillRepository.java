@@ -1,17 +1,17 @@
 package com.prm.domain.repository;
 
-import com.prm.domain.model.EmployeeSkill;
+import com.prm.domain.model.UserSkill;
 
 import java.util.List;
 
 /**
  * Port interface for user-skill association storage operations.
  */
-public interface EmployeeSkillRepository {
+public interface UserSkillRepository {
 
-    EmployeeSkill save(EmployeeSkill employeeSkill);
+    UserSkill save(UserSkill employeeSkill);
 
-    List<EmployeeSkill> findByUserId(Integer userId);
+    List<UserSkill> findByUserId(Integer userId);
 
     void softDeleteByUserIdAndSkillId(Integer userId, Integer skillId);
 

@@ -1,7 +1,8 @@
 package com.prm.domain.model;
 
-import com.prm.domain.model.enums.EmployeeStatus;
+import com.prm.domain.model.enums.ResourceStatus;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,7 +11,7 @@ import java.util.List;
  * Linked to a User account via userId. Created separately by Admin
  * after the user account exists.
  */
-public class Employee {
+public class Resource {
 
     /**
      * The user ID — this is also the primary key of resource_profiles.
@@ -22,15 +23,17 @@ public class Employee {
     private String email;
     private String department;
     private String designation;
-    private EmployeeStatus status;
+    private ResourceStatus status;
     private boolean active;
-    private List<EmployeeSkill> skills = new ArrayList<>();
+    private boolean timesheetFrozen;
+    private LocalDateTime frozenAt;
+    private List<UserSkill> skills = new ArrayList<>();
 
-    public Employee() {
+    public Resource() {
     }
 
-    public Employee(Integer userId, Integer managerId, String fullName, String email,
-                    String department, String designation, EmployeeStatus status, boolean active) {
+    public Resource(Integer userId, Integer managerId, String fullName, String email,
+                    String department, String designation, ResourceStatus status, boolean active) {
         this.userId = userId;
         this.managerId = managerId;
         this.fullName = fullName;
@@ -89,11 +92,11 @@ public class Employee {
         this.designation = designation;
     }
 
-    public EmployeeStatus getStatus() {
+    public ResourceStatus getStatus() {
         return status;
     }
 
-    public void setStatus(EmployeeStatus status) {
+    public void setStatus(ResourceStatus status) {
         this.status = status;
     }
 
@@ -105,11 +108,27 @@ public class Employee {
         this.active = active;
     }
 
-    public List<EmployeeSkill> getSkills() {
+    public boolean isTimesheetFrozen() {
+        return timesheetFrozen;
+    }
+
+    public void setTimesheetFrozen(boolean timesheetFrozen) {
+        this.timesheetFrozen = timesheetFrozen;
+    }
+
+    public LocalDateTime getFrozenAt() {
+        return frozenAt;
+    }
+
+    public void setFrozenAt(LocalDateTime frozenAt) {
+        this.frozenAt = frozenAt;
+    }
+
+    public List<UserSkill> getSkills() {
         return skills;
     }
 
-    public void setSkills(List<EmployeeSkill> skills) {
+    public void setSkills(List<UserSkill> skills) {
         this.skills = skills;
     }
 }

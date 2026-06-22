@@ -4,12 +4,12 @@ import com.prm.application.dto.CreateUserRequest;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.DuplicateResourceException;
 import com.prm.domain.exception.ResourceNotFoundException;
-import com.prm.domain.model.Employee;
+import com.prm.domain.model.Resource;
 import com.prm.domain.model.User;
-import com.prm.domain.model.enums.EmployeeStatus;
+import com.prm.domain.model.enums.ResourceStatus;
 import com.prm.domain.model.enums.UserRole;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
+import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.UserRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,12 +28,12 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final EmployeeRepository employeeRepository;
+    private final ResourceRepository employeeRepository;
     private final AllocationRepository allocationRepository;
     private final PasswordEncoder passwordEncoder;
 
     public UserService(UserRepository userRepository,
-                       EmployeeRepository employeeRepository,
+                       ResourceRepository employeeRepository,
                        AllocationRepository allocationRepository,
                        PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
@@ -81,9 +81,9 @@ public class UserService {
 
         // Auto-create a resource_profile for MANAGER and EMPLOYEE roles
         if (role == UserRole.MANAGER || role == UserRole.EMPLOYEE) {
-            Employee employee = new Employee();
+            Resource employee = new Resource();
             employee.setUserId(savedUser.getUserId());
-            employee.setStatus(EmployeeStatus.BENCH);
+            employee.setStatus(ResourceStatus.BENCH);
             employee.setActive(true);
             employeeRepository.save(employee);
         }

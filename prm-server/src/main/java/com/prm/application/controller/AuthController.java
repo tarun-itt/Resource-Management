@@ -6,6 +6,10 @@ import com.prm.application.dto.LoginRequest;
 import com.prm.application.dto.LoginResponse;
 import com.prm.application.service.AuthService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
@@ -21,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
  * POST /api/auth/login               → Login (public)
  * POST /api/auth/change-password     → Change password (authenticated)
  */
+@Tag(name = "Authentication", description = "Login and password management")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -31,11 +36,8 @@ public class AuthController {
         this.authService = authService;
     }
 
-    /**
-     * Screen 1.1 — Login.
-     * Accepts username + password, returns JWT and user metadata.
-     * Public endpoint (no authentication required).
-     */
+    @Operation(summary = "Login",
+            description = "Authenticate with username and password. Returns a JWT token and user metadata. No token required.")
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<LoginResponse>> login(
             @Valid @RequestBody LoginRequest request) {
@@ -44,11 +46,9 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(loginResponse));
     }
 
-    /**
-     * Screen 1.2 — Forced Password Change.
-     * The currently authenticated user changes their own password.
-     * Returns a fresh, unrestricted JWT so the client can continue without a separate re-login.
-     */
+    @Operation(summary = "Change password",
+            description = "Change the authenticated user's password. Returns a fresh JWT. Requires authentication.")
+    @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/change-password")
     public ResponseEntity<ApiResponse<LoginResponse>> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,

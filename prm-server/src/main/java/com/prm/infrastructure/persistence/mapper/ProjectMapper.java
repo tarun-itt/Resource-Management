@@ -24,6 +24,7 @@ public final class ProjectMapper {
         project.setStatus(ProjectStatus.valueOf(jpaEntity.getStatus()));
         project.setHealth(ProjectHealth.valueOf(jpaEntity.getHealth()));
         project.setTotalStoryPoints(jpaEntity.getTotalStoryPoints());
+        project.setAtRiskNotifiedAt(jpaEntity.getAtRiskNotifiedAt());
         return project;
     }
 
@@ -38,6 +39,7 @@ public final class ProjectMapper {
         jpaEntity.setStatus(domainModel.getStatus().name());
         jpaEntity.setHealth(domainModel.getHealth().name());
         jpaEntity.setTotalStoryPoints(domainModel.getTotalStoryPoints());
+        jpaEntity.setAtRiskNotifiedAt(domainModel.getAtRiskNotifiedAt());
         return jpaEntity;
     }
 }

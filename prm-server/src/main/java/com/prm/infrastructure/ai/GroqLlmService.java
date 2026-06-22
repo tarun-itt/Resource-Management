@@ -2,10 +2,10 @@ package com.prm.infrastructure.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.prm.application.service.LlmProviderService;
 import com.prm.application.service.LlmService;
-import com.prm.application.service.SystemConfigService;
 import com.prm.domain.exception.LlmException;
-import com.prm.domain.model.SystemConfiguration;
+import com.prm.domain.model.LlmProvider;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -30,22 +30,22 @@ import java.time.Duration;
 @Component("groqLlmService")
 public class GroqLlmService implements LlmService {
 
-    private static final String GROQ_API_URL =
-            "https://api.groq.com/openai/v1/chat/completions";
-
     private static final String MODEL = "llama-3.3-70b-versatile";
 
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(120);
 
-    private final SystemConfigService systemConfigService;
+    private final LlmProviderService llmProviderService;
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
     private final String fallbackApiKey;
+    private final String baseUrl;
 
-    public GroqLlmService(SystemConfigService systemConfigService,
-                          @Value("${prm.llm.api-key:}") String fallbackApiKey) {
-        this.systemConfigService = systemConfigService;
+    public GroqLlmService(LlmProviderService llmProviderService,
+                          @Value("${prm.llm.api-key:}") String fallbackApiKey,
+                          @Value("${prm.llm.groq.url:https://api.groq.com/openai/v1/chat/completions}") String baseUrl) {
+        this.llmProviderService = llmProviderService;
         this.fallbackApiKey = fallbackApiKey;
+        this.baseUrl = baseUrl;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(REQUEST_TIMEOUT)
                 .build();
@@ -54,9 +54,11 @@ public class GroqLlmService implements LlmService {
 
     @Override
     public String generateContent(String prompt) {
-        SystemConfiguration config = systemConfigService.getConfiguration();
-        String dbKey = config.getLlmApiKey();
+        LlmProvider provider = llmProviderService.getProviderByName("Groq");
+        String dbKey = provider.getApiKey();
+        String dbUrl = provider.getBaseUrl();
         String apiKey = (dbKey != null && !dbKey.isBlank()) ? dbKey : fallbackApiKey;
+        String resolvedUrl = (dbUrl != null && !dbUrl.isBlank()) ? dbUrl : baseUrl;
 
         if (apiKey == null || apiKey.isBlank()) {
             throw new LlmException(
@@ -66,7 +68,7 @@ public class GroqLlmService implements LlmService {
         String requestBody = buildRequestBody(prompt);
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(GROQ_API_URL))
+                .uri(URI.create(resolvedUrl))
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))

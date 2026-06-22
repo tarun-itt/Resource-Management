@@ -19,8 +19,6 @@ import java.util.Optional;
 @Component
 public class SystemConfigRepositoryAdapter implements SystemConfigurationRepository {
 
-    private static final String KEY_LLM_PROVIDER    = "llm_provider";
-    private static final String KEY_LLM_API_KEY     = "llm_api_key";
     private static final String KEY_INTERVAL_HOURS  = "scheduler_interval_hours";
     private static final String KEY_MAX_HOURS       = "max_weekly_hours";
 
@@ -32,8 +30,6 @@ public class SystemConfigRepositoryAdapter implements SystemConfigurationReposit
 
     @Override
     public SystemConfiguration save(SystemConfiguration config) {
-        upsert(KEY_LLM_PROVIDER,   config.getLlmProvider() != null ? config.getLlmProvider() : "Gemini");
-        upsert(KEY_LLM_API_KEY,    config.getLlmApiKey()   != null ? config.getLlmApiKey() : "");
         upsert(KEY_INTERVAL_HOURS, String.valueOf(config.getSchedulerIntervalHours()));
         upsert(KEY_MAX_HOURS,      String.valueOf(config.getMaxWeeklyHours()));
         return findConfiguration().orElse(config);
@@ -45,11 +41,9 @@ public class SystemConfigRepositoryAdapter implements SystemConfigurationReposit
         if (rows.isEmpty()) {
             return Optional.empty();
         }
-        String provider  = getValue(rows, KEY_LLM_PROVIDER,   "Gemini");
-        String apiKey    = getValue(rows, KEY_LLM_API_KEY,    "");
-        int intervalHrs  = getIntValue(rows, KEY_INTERVAL_HOURS, 4);
-        int maxHrs       = getIntValue(rows, KEY_MAX_HOURS,      40);
-        return Optional.of(new SystemConfiguration(null, provider, apiKey, intervalHrs, maxHrs));
+        int intervalHrs = getIntValue(rows, KEY_INTERVAL_HOURS, 4);
+        int maxHrs      = getIntValue(rows, KEY_MAX_HOURS,      40);
+        return Optional.of(new SystemConfiguration(null, intervalHrs, maxHrs));
     }
 
     // ── Private Helpers ───────────────────────────────────────────────

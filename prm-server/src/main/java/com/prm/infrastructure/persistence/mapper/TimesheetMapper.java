@@ -35,6 +35,7 @@ public final class TimesheetMapper {
         timesheet.setTotalHours(jpaEntity.getTotalHours());
         timesheet.setStatus(TimesheetStatus.valueOf(jpaEntity.getStatus()));
         timesheet.setSubmittedAt(jpaEntity.getSubmittedAt());
+        timesheet.setReminderCount(jpaEntity.getReminderCount() != null ? jpaEntity.getReminderCount() : 0);
 
         List<TimesheetEntry> entries = jpaEntity.getEntries().stream()
                 .map(TimesheetMapper::entryToDomain)
@@ -52,6 +53,7 @@ public final class TimesheetMapper {
         jpaEntity.setTotalHours(domainModel.getTotalHours());
         jpaEntity.setStatus(domainModel.getStatus().name());
         jpaEntity.setSubmittedAt(domainModel.getSubmittedAt());
+        jpaEntity.setReminderCount(domainModel.getReminderCount());
 
         List<TimesheetEntryJpaEntity> entryEntities = domainModel.getEntries().stream()
                 .map(entry -> entryToJpaEntity(entry, jpaEntity))

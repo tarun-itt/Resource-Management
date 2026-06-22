@@ -5,6 +5,10 @@ import com.prm.application.dto.ApiResponse;
 import com.prm.application.dto.CreateAllocationRequest;
 import com.prm.application.service.ManagerAllocationService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -28,6 +32,8 @@ import java.util.List;
  * PUT  /api/manager/allocations/{id}/end                    → End allocation
  * GET  /api/manager/allocations/project/{projectId}         → List allocations for owned project
  */
+@Tag(name = "Manager – Allocations", description = "Manage team allocations (Manager only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/manager/allocations")
 @PreAuthorize("hasRole('MANAGER')")
@@ -39,10 +45,7 @@ public class ManagerAllocationController {
 		this.managerAllocationService = managerAllocationService;
 	}
 
-	/**
-	 * Screen 4.2 option 2 — Directly allocate an employee to one of the manager's projects.
-	 * Enforces: project ownership, employee team membership, and the 100% utilisation cap.
-	 */
+	@Operation(summary = "Create allocation", description = "Screen 4.2 — Directly allocate a team member to one of the manager's projects. Enforces ownership, team membership, and 100% utilisation cap.")
 	@PostMapping
 	public ResponseEntity<ApiResponse<AllocationResponse>> createAllocation(
 			@Valid @RequestBody CreateAllocationRequest request, Authentication authentication) {
@@ -52,9 +55,7 @@ public class ManagerAllocationController {
 				.body(ApiResponse.success("Allocation created successfully", created));
 	}
 
-	/**
-	 * Screen 4.2 option 3 — End an active allocation on one of the manager's projects.
-	 */
+	@Operation(summary = "End allocation", description = "Screen 4.2 — End an active allocation on one of the manager's projects.")
 	@PutMapping("/{allocationId}/end")
 	public ResponseEntity<ApiResponse<Void>> endAllocation(
 			@PathVariable Integer allocationId, Authentication authentication) {
@@ -63,9 +64,7 @@ public class ManagerAllocationController {
 		return ResponseEntity.ok(ApiResponse.success("Allocation ended successfully"));
 	}
 
-	/**
-	 * List all active allocations on a specific project owned by this manager.
-	 */
+	@Operation(summary = "List project allocations", description = "List all active allocations on a specific project owned by this manager.")
 	@GetMapping("/project/{projectId}")
 	public ResponseEntity<ApiResponse<List<AllocationResponse>>> getProjectAllocations(
 			@PathVariable Integer projectId, Authentication authentication) {

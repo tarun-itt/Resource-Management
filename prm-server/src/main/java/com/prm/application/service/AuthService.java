@@ -14,12 +14,17 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Handles authentication and password management.
  * Covers login (Screen 1.1) and forced password change (Screen 1.2).
  */
 @Service
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -48,6 +53,10 @@ public class AuthService {
         }
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            log.debug("[AUTH DEBUG] Login failed for '{}'. Received password length={}. Stored hash='{}'",
+                    request.getUsername(),
+                    request.getPassword().length(),
+                    user.getPasswordHash());
             throw new BusinessRuleViolationException("INVALID_CREDENTIALS",
                     "Invalid username or password");
         }

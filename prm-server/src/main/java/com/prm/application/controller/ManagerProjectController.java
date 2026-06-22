@@ -5,6 +5,10 @@ import com.prm.application.dto.ManagerProjectDetailResponse;
 import com.prm.application.dto.ProjectResponse;
 import com.prm.application.service.ManagerProjectService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -21,6 +25,8 @@ import java.util.List;
  * GET  /api/manager/projects          → List manager's own projects with health status
  * GET  /api/manager/projects/{id}     → Detailed view: milestones, allocations, risk flags
  */
+@Tag(name = "Manager – Projects", description = "Monitor project health (Manager only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/manager/projects")
 @PreAuthorize("hasRole('MANAGER')")
@@ -32,9 +38,7 @@ public class ManagerProjectController {
 		this.managerProjectService = managerProjectService;
 	}
 
-	/**
-	 * Screen 4.3 — List all projects owned by the authenticated manager.
-	 */
+	@Operation(summary = "List my projects", description = "Screen 4.3 — List all projects owned by the authenticated manager with health status.")
 	@GetMapping
 	public ResponseEntity<ApiResponse<List<ProjectResponse>>> getMyProjects(
 			Authentication authentication) {
@@ -43,10 +47,7 @@ public class ManagerProjectController {
 		return ResponseEntity.ok(ApiResponse.success(projects));
 	}
 
-	/**
-	 * Screen 4.3 detail — Full project view including milestones (with overdue flag),
-	 * current allocations, and server-computed risk flags.
-	 */
+	@Operation(summary = "Get project detail", description = "Screen 4.3 [D] — Full project view with milestones (overdue flag), allocations, and risk flags.")
 	@GetMapping("/{projectId}")
 	public ResponseEntity<ApiResponse<ManagerProjectDetailResponse>> getProjectDetail(
 			@PathVariable Integer projectId, Authentication authentication) {

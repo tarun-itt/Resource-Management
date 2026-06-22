@@ -4,6 +4,7 @@ import com.prm.domain.model.enums.ProjectHealth;
 import com.prm.domain.model.enums.ProjectStatus;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class Project {
     private ProjectStatus status;
     private ProjectHealth health;
     private int totalStoryPoints;
+    private LocalDateTime atRiskNotifiedAt;
     private List<Milestone> milestones = new ArrayList<>();
 
     public Project() {
@@ -119,5 +121,13 @@ public class Project {
 
     public void setMilestones(List<Milestone> milestones) {
         this.milestones = milestones;
+    }
+
+    public LocalDateTime getAtRiskNotifiedAt() {
+        return atRiskNotifiedAt;
+    }
+
+    public void setAtRiskNotifiedAt(LocalDateTime atRiskNotifiedAt) {
+        this.atRiskNotifiedAt = atRiskNotifiedAt;
     }
 }

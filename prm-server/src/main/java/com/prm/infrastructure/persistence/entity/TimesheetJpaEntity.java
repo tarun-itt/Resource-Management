@@ -34,6 +34,9 @@ public class TimesheetJpaEntity {
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
+    @Column(name = "reminder_count", nullable = false)
+    private Integer reminderCount = 0;
+
     @OneToMany(mappedBy = "timesheet", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TimesheetEntryJpaEntity> entries = new ArrayList<>();
 
@@ -93,5 +96,13 @@ public class TimesheetJpaEntity {
 
     public void setEntries(List<TimesheetEntryJpaEntity> entries) {
         this.entries = entries;
+    }
+
+    public Integer getReminderCount() {
+        return reminderCount;
+    }
+
+    public void setReminderCount(Integer reminderCount) {
+        this.reminderCount = reminderCount;
     }
 }

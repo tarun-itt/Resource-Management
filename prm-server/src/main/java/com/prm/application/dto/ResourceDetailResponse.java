@@ -7,7 +7,7 @@ import java.util.List;
  * Includes active allocations and recent activity tags aggregated from the last 4 weeks
  * of submitted timesheets.
  */
-public class EmployeeDetailResponse {
+public class ResourceDetailResponse {
 
 	private Integer employeeId;
 	private String name;

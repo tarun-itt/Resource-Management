@@ -1,7 +1,7 @@
 package com.prm.infrastructure.persistence.adapter;
 
-import com.prm.domain.model.EmployeeSkill;
-import com.prm.domain.repository.EmployeeSkillRepository;
+import com.prm.domain.model.UserSkill;
+import com.prm.domain.repository.UserSkillRepository;
 import com.prm.infrastructure.persistence.entity.SkillJpaEntity;
 import com.prm.infrastructure.persistence.entity.UserSkillJpaEntity;
 import com.prm.infrastructure.persistence.jpa.SkillSpringDataRepository;
@@ -19,26 +19,26 @@ import java.util.stream.Collectors;
  * Operates on the user_skills table (replaces employee_skills).
  */
 @Component
-public class EmployeeSkillRepositoryAdapter implements EmployeeSkillRepository {
+public class UserSkillRepositoryAdapter implements UserSkillRepository {
 
     private final UserSkillSpringDataRepository userSkillRepo;
     private final SkillSpringDataRepository skillRepo;
 
-    public EmployeeSkillRepositoryAdapter(UserSkillSpringDataRepository userSkillRepo,
+    public UserSkillRepositoryAdapter(UserSkillSpringDataRepository userSkillRepo,
                                           SkillSpringDataRepository skillRepo) {
         this.userSkillRepo = userSkillRepo;
         this.skillRepo = skillRepo;
     }
 
     @Override
-    public EmployeeSkill save(EmployeeSkill employeeSkill) {
+    public UserSkill save(UserSkill employeeSkill) {
         UserSkillJpaEntity jpa = toJpa(employeeSkill);
         UserSkillJpaEntity saved = userSkillRepo.save(jpa);
         return enrich(saved);
     }
 
     @Override
-    public List<EmployeeSkill> findByUserId(Integer userId) {
+    public List<UserSkill> findByUserId(Integer userId) {
         return userSkillRepo.findByUserIdAndIsActiveTrue(userId).stream()
                 .map(this::enrich)
                 .collect(Collectors.toList());
@@ -55,7 +55,7 @@ public class EmployeeSkillRepositoryAdapter implements EmployeeSkillRepository {
         return userSkillRepo.existsByUserIdAndSkillIdAndIsActiveTrue(userId, skillId);
     }
 
-    private UserSkillJpaEntity toJpa(EmployeeSkill es) {
+    private UserSkillJpaEntity toJpa(UserSkill es) {
         UserSkillJpaEntity jpa = new UserSkillJpaEntity();
         jpa.setUserId(es.getUserId());
         jpa.setSkillId(es.getSkillId());
@@ -64,7 +64,7 @@ public class EmployeeSkillRepositoryAdapter implements EmployeeSkillRepository {
         return jpa;
     }
 
-    private EmployeeSkill enrich(UserSkillJpaEntity jpa) {
+    private UserSkill enrich(UserSkillJpaEntity jpa) {
         Optional<SkillJpaEntity> skill = skillRepo.findById(jpa.getSkillId());
         String name = skill.map(SkillJpaEntity::getName).orElse("Unknown");
         String category = skill.map(SkillJpaEntity::getCategory).orElse("OTHER");
@@ -74,7 +74,7 @@ public class EmployeeSkillRepositoryAdapter implements EmployeeSkillRepository {
         } catch (IllegalArgumentException e) {
             level = com.prm.domain.model.enums.ProficiencyLevel.BEGINNER;
         }
-        EmployeeSkill es = new EmployeeSkill(jpa.getUserId(), jpa.getSkillId(), name, category, level);
+        UserSkill es = new UserSkill(jpa.getUserId(), jpa.getSkillId(), name, category, level);
         es.setActive(jpa.isActive());
         return es;
     }

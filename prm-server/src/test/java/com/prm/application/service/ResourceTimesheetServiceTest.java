@@ -8,14 +8,14 @@ import com.prm.application.dto.TimesheetResponse;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
-import com.prm.domain.model.Employee;
+import com.prm.domain.model.Resource;
 import com.prm.domain.model.Project;
 import com.prm.domain.model.SystemConfiguration;
 import com.prm.domain.model.Timesheet;
-import com.prm.domain.model.enums.EmployeeStatus;
+import com.prm.domain.model.enums.ResourceStatus;
 import com.prm.domain.model.enums.TimesheetStatus;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
+import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.ProjectRepository;
 import com.prm.domain.repository.SystemConfigurationRepository;
 import com.prm.domain.repository.TimesheetRepository;
@@ -51,16 +51,16 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("EmployeeTimesheetService")
-class EmployeeTimesheetServiceTest {
+class ResourceTimesheetServiceTest {
 
-	@Mock private EmployeeRepository employeeRepository;
+	@Mock private ResourceRepository employeeRepository;
 	@Mock private TimesheetRepository timesheetRepository;
 	@Mock private AllocationRepository allocationRepository;
 	@Mock private ProjectRepository projectRepository;
 	@Mock private SystemConfigurationRepository configRepository;
 
 	@InjectMocks
-	private EmployeeTimesheetService service;
+	private ResourceTimesheetService service;
 
 	// Fixed test data constants
 	private static final int EMPLOYEE_ID = 1;
@@ -68,7 +68,7 @@ class EmployeeTimesheetServiceTest {
 	private static final int MAX_WEEKLY_HOURS = 40;
 	private static final int ALLOCATION_PCT = 50;
 
-	private Employee testEmployee;
+	private Resource testEmployee;
 	private Allocation testAllocation;
 	private SystemConfiguration testConfig;
 
@@ -78,15 +78,15 @@ class EmployeeTimesheetServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		testEmployee = new Employee();
+		testEmployee = new Resource();
 		testEmployee.setUserId(EMPLOYEE_ID);
 		testEmployee.setFullName("Ravi Kumar");
-		testEmployee.setStatus(EmployeeStatus.ALLOCATED);
+		testEmployee.setStatus(ResourceStatus.ALLOCATED);
 		testEmployee.setActive(true);
 
 		testAllocation = new Allocation();
 		testAllocation.setAllocationId(10);
-		testAllocation.setEmployeeId(EMPLOYEE_ID);
+		testAllocation.setUserId(EMPLOYEE_ID);
 		testAllocation.setProjectId(PROJECT_ID);
 		testAllocation.setUtilisationPercentage(ALLOCATION_PCT);
 		testAllocation.setFromDate(LocalDate.now().minusMonths(1));
@@ -491,7 +491,7 @@ class EmployeeTimesheetServiceTest {
 	private Timesheet buildSavedTimesheet(int id, int employeeId, LocalDate weekStart, int hours) {
 		Timesheet ts = new Timesheet();
 		ts.setTimesheetId(id);
-		ts.setEmployeeId(employeeId);
+		ts.setUserId(employeeId);
 		ts.setWeekStart(weekStart);
 		ts.setTotalHours(hours);
 		ts.setStatus(TimesheetStatus.SUBMITTED);
@@ -503,7 +503,7 @@ class EmployeeTimesheetServiceTest {
 	private Allocation buildAllocation(int projectId, int utilisationPct) {
 		Allocation allocation = new Allocation();
 		allocation.setAllocationId(projectId * 10);
-		allocation.setEmployeeId(EMPLOYEE_ID);
+		allocation.setUserId(EMPLOYEE_ID);
 		allocation.setProjectId(projectId);
 		allocation.setUtilisationPercentage(utilisationPct);
 		allocation.setFromDate(LocalDate.now().minusMonths(1));

@@ -1,17 +1,18 @@
 package com.prm.application.service;
 
+import com.prm.application.dto.BlockedResourceEntry;
 import com.prm.application.dto.TeamTimesheetEntry;
 import com.prm.application.dto.TimesheetEntryResponse;
 import com.prm.application.dto.TimesheetResponse;
 import com.prm.domain.exception.BusinessRuleViolationException;
 import com.prm.domain.exception.ResourceNotFoundException;
 import com.prm.domain.model.Allocation;
-import com.prm.domain.model.Employee;
+import com.prm.domain.model.Resource;
 import com.prm.domain.model.Project;
 import com.prm.domain.model.Timesheet;
 import com.prm.domain.model.TimesheetEntry;
 import com.prm.domain.repository.AllocationRepository;
-import com.prm.domain.repository.EmployeeRepository;
+import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.ProjectRepository;
 import com.prm.domain.repository.TimesheetRepository;
 
@@ -32,23 +33,29 @@ import java.util.stream.Collectors;
  * For a given week, returns one row per (employee, project) combination.
  * Employees who did not submit a timesheet appear with {@code status = "MISSED"}
  * and zero hours for each project they were actively allocated to.
+ *
+ * Also manages the Notification 1 freeze/unblock flow:
+ * managers can view which team members are frozen and restore their access.
  */
 @Service
 public class ManagerTimesheetService {
 
-	private final EmployeeRepository employeeRepository;
+	private final ResourceRepository employeeRepository;
 	private final TimesheetRepository timesheetRepository;
 	private final AllocationRepository allocationRepository;
 	private final ProjectRepository projectRepository;
+	private final EmailService emailService;
 
-	public ManagerTimesheetService(EmployeeRepository employeeRepository,
+	public ManagerTimesheetService(ResourceRepository employeeRepository,
 			TimesheetRepository timesheetRepository,
 			AllocationRepository allocationRepository,
-			ProjectRepository projectRepository) {
+			ProjectRepository projectRepository,
+			EmailService emailService) {
 		this.employeeRepository = employeeRepository;
 		this.timesheetRepository = timesheetRepository;
 		this.allocationRepository = allocationRepository;
 		this.projectRepository = projectRepository;
+		this.emailService = emailService;
 	}
 
 	// ── Timesheet View ───────────────────────────────────────────────────
@@ -62,17 +69,17 @@ public class ManagerTimesheetService {
 				? weekStart
 				: LocalDate.now().with(DayOfWeek.MONDAY);
 
-		List<Employee> teamMembers = employeeRepository.findByManagerId(managerUserId);
+		List<Resource> teamMembers = employeeRepository.findByManagerId(managerUserId);
 		if (teamMembers.isEmpty()) {
 			return new ArrayList<>();
 		}
 
 		List<Integer> employeeIds = teamMembers.stream()
-				.map(Employee::getUserId)
+				.map(Resource::getUserId)
 				.collect(Collectors.toList());
 
-		Map<Integer, Employee> employeeById = teamMembers.stream()
-				.collect(Collectors.toMap(Employee::getUserId, e -> e));
+		Map<Integer, Resource> employeeById = teamMembers.stream()
+				.collect(Collectors.toMap(Resource::getUserId, e -> e));
 
 		List<Timesheet> submitted = timesheetRepository.findByUserIdsAndWeekStart(
 				employeeIds, resolvedWeekStart);
@@ -107,7 +114,7 @@ public class ManagerTimesheetService {
 				? weekStart
 				: LocalDate.now().with(DayOfWeek.MONDAY);
 
-		Employee employee = employeeRepository.findById(employeeId)
+		Resource employee = employeeRepository.findById(employeeId)
 				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
 
 		// Enforce team-scoping: manager can only view their own team members
@@ -130,10 +137,10 @@ public class ManagerTimesheetService {
 	// ── Private Helpers ──────────────────────────────────────────────────
 
 	private List<TeamTimesheetEntry> buildSubmittedEntries(List<Timesheet> timesheets,
-			Map<Integer, Employee> employeeById, LocalDate weekStart) {
+			Map<Integer, Resource> employeeById, LocalDate weekStart) {
 		List<TeamTimesheetEntry> entries = new ArrayList<>();
 		for (Timesheet timesheet : timesheets) {
-			Employee employee = employeeById.get(timesheet.getUserId());
+			Resource employee = employeeById.get(timesheet.getUserId());
 			for (TimesheetEntry timesheetEntry : timesheet.getEntries()) {
 				entries.add(buildSubmittedEntry(timesheet, timesheetEntry, employee, weekStart));
 			}
@@ -142,7 +149,7 @@ public class ManagerTimesheetService {
 	}
 
 	private TeamTimesheetEntry buildSubmittedEntry(Timesheet timesheet, TimesheetEntry entry,
-			Employee employee, LocalDate weekStart) {
+			Resource employee, LocalDate weekStart) {
 		TeamTimesheetEntry row = new TeamTimesheetEntry();
 			row.setEmployeeId(employee.getUserId());
 		row.setEmployeeName(employee.getFullName());
@@ -155,12 +162,12 @@ public class ManagerTimesheetService {
 		return row;
 	}
 
-	private List<TeamTimesheetEntry> buildMissedEntries(List<Employee> teamMembers,
+	private List<TeamTimesheetEntry> buildMissedEntries(List<Resource> teamMembers,
 			Set<Integer> employeesWithTimesheets, LocalDate weekStart) {
 		LocalDate weekEnd = weekStart.plusDays(6);
 		List<TeamTimesheetEntry> entries = new ArrayList<>();
 
-		for (Employee employee : teamMembers) {
+		for (Resource employee : teamMembers) {
 			if (employeesWithTimesheets.contains(employee.getUserId())) {
 				continue;
 			}
@@ -177,7 +184,7 @@ public class ManagerTimesheetService {
 		return entries;
 	}
 
-	private TeamTimesheetEntry buildMissedEntry(Employee employee, Allocation allocation,
+	private TeamTimesheetEntry buildMissedEntry(Resource employee, Allocation allocation,
 			LocalDate weekStart) {
 		TeamTimesheetEntry row = new TeamTimesheetEntry();
 		row.setEmployeeId(employee.getUserId());
@@ -224,7 +231,7 @@ public class ManagerTimesheetService {
 		return response;
 	}
 
-	private TimesheetResponse buildMissedTimesheetResponse(Employee employee, LocalDate weekStart) {
+	private TimesheetResponse buildMissedTimesheetResponse(Resource employee, LocalDate weekStart) {
 		TimesheetResponse response = new TimesheetResponse();
 		response.setEmployeeId(employee.getUserId());
 		response.setEmployeeName(employee.getFullName());
@@ -233,5 +240,56 @@ public class ManagerTimesheetService {
 		response.setStatus("MISSED");
 		response.setEntries(new ArrayList<>());
 		return response;
+	}
+
+	// ── Blocked Resources (Notification 1 freeze management) ────────────────
+
+	/**
+	 * Return all team members under this manager whose timesheet access is frozen.
+	 * Used on the Manager's "Blocked Resources" screen.
+	 *
+	 * @param managerUserId authenticated manager's user ID
+	 * @return list of frozen team members with freeze timestamp
+	 */
+	public List<BlockedResourceEntry> getBlockedResources(Integer managerUserId) {
+		return employeeRepository.findFrozenByManagerId(managerUserId).stream()
+				.map(r -> new BlockedResourceEntry(
+						r.getUserId(),
+						r.getFullName(),
+						r.getEmail(),
+						r.getDesignation(),
+						r.getFrozenAt()))
+				.collect(Collectors.toList());
+	}
+
+	/**
+	 * Restore timesheet access for a team member who was frozen after two missed
+	 * reminders. The manager must own the employee (team-scoping enforced).
+	 *
+	 * @param managerUserId authenticated manager's user ID
+	 * @param employeeId    the employee to unblock
+	 */
+	public void unblockResource(Integer managerUserId, Integer employeeId) {
+		Resource employee = employeeRepository.findById(employeeId)
+				.orElseThrow(() -> new ResourceNotFoundException("Employee", String.valueOf(employeeId)));
+
+		if (!managerUserId.equals(employee.getManagerId())) {
+			throw new BusinessRuleViolationException("ACCESS_DENIED",
+					"You can only manage access for employees in your own team");
+		}
+		if (!employee.isTimesheetFrozen()) {
+			throw new BusinessRuleViolationException("NOT_FROZEN",
+					"This employee's timesheet access is not currently restricted");
+		}
+
+		employeeRepository.setTimesheetFrozen(employeeId, false);
+
+		// Notify the employee that access has been restored
+		Resource manager = employeeRepository.findById(managerUserId).orElse(null);
+		try {
+			emailService.sendTimesheetUnfreezeNotification(employee, manager);
+		} catch (Exception e) {
+			// Unblock succeeded; email failure should not roll back the action
+		}
 	}
 }
