@@ -150,8 +150,12 @@ public class ResourceTimesheetService {
 		LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
 		boolean submitted = timesheetRepository.existsByUserIdAndWeekStart(employeeId, lastWeekStart);
 
+		Resource employee = employeeRepository.findById(employeeId)
+				.orElseThrow(() -> new ResourceNotFoundException("Resource not found: " + employeeId));
+
 		PendingTimesheetReminder reminder = new PendingTimesheetReminder();
 		reminder.setHasPending(!submitted);
+		reminder.setTimesheetFrozen(employee.isTimesheetFrozen());
 		if (!submitted) {
 			reminder.setPendingWeekStart(lastWeekStart);
 		}

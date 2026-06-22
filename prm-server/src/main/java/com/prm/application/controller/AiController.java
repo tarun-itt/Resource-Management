@@ -7,6 +7,10 @@ import com.prm.application.dto.TeamBuildRequest;
 import com.prm.application.service.AiService;
 import com.prm.application.service.LlmProviderService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
@@ -26,6 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
  * GET  /api/manager/ai/risk-summary/{projectId} → Risk Summary (project health paragraph)
  * POST /api/manager/ai/team-builder             → Team Builder (multi-role single-pass staffing)
  */
+@Tag(name = "Manager – AI", description = "AI-assisted skill matching, risk summaries, and team building (Manager only)")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/manager/ai")
 @PreAuthorize("hasRole('MANAGER')")
@@ -39,11 +45,7 @@ public class AiController {
         this.llmProviderService = llmProviderService;
     }
 
-    /**
-     * Screen 4.5 option 1 / Screen 4.2 option 1 — AI Skill Match.
-     * Accepts a natural language requirement and returns ranked suggestions
-     * from the manager's team roster.
-     */
+    @Operation(summary = "AI Skill Match", description = "Screen 4.5 / 4.2 — Accepts a natural language requirement and returns ranked resource suggestions from the manager's team roster.")
     @PostMapping("/skill-match")
     public ResponseEntity<ApiResponse<AiTextResponse>> skillMatch(
             @Valid @RequestBody AiSkillMatchRequest request,
@@ -54,11 +56,7 @@ public class AiController {
         return ResponseEntity.ok(ApiResponse.success(new AiTextResponse(result, provider)));
     }
 
-    /**
-     * Screen 4.5 option 2 / Screen 4.3 [A] — AI Risk Summary.
-     * Returns a plain-English health paragraph for the specified project,
-     * built from milestone, allocation, and risk-flag data.
-     */
+    @Operation(summary = "AI Risk Summary", description = "Screen 4.5 / 4.3 — Returns a plain-English health paragraph for the specified project, built from milestone, allocation, and risk-flag data.")
     @GetMapping("/risk-summary/{projectId}")
     public ResponseEntity<ApiResponse<AiTextResponse>> riskSummary(
             @PathVariable Integer projectId,
@@ -69,13 +67,7 @@ public class AiController {
         return ResponseEntity.ok(ApiResponse.success(new AiTextResponse(result, provider)));
     }
 
-    /**
-     * Screen 4.5 option 3 — AI Team Builder.
-     * The manager submits a list of roles (each with required skills and optional
-     * proficiency). The AI performs a single-pass best-match assignment across the
-     * company-wide resource pool, never placing the same person in two roles.
-     * Unfilled roles include a plain-English gap explanation.
-     */
+    @Operation(summary = "AI Team Builder", description = "Screen 4.5 — Single-pass best-match staffing across the company-wide resource pool. Unfilled roles include a plain-English gap explanation.")
     @PostMapping("/team-builder")
     public ResponseEntity<ApiResponse<AiTextResponse>> teamBuilder(
             @Valid @RequestBody TeamBuildRequest request,

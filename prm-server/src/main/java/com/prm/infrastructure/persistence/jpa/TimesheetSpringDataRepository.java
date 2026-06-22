@@ -19,6 +19,9 @@ public interface TimesheetSpringDataRepository extends JpaRepository<TimesheetJp
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries WHERE t.userId = :userId")
     List<TimesheetJpaEntity> findByUserId(@Param("userId") Integer userId);
 
+    @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries WHERE t.id = :id")
+    Optional<TimesheetJpaEntity> findByIdWithEntries(@Param("id") Integer id);
+
     Optional<TimesheetJpaEntity> findByUserIdAndWeekStart(Integer userId, LocalDate weekStart);
 
     @Query("SELECT DISTINCT t FROM TimesheetJpaEntity t LEFT JOIN FETCH t.entries " +

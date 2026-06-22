@@ -4,6 +4,7 @@ import com.prm.client.SessionContext;
 import com.prm.client.api.ApiClient;
 import com.prm.client.screen.manager.AllocateResourceScreen;
 import com.prm.client.screen.manager.AiAssistantScreen;
+import com.prm.client.screen.manager.BlockedResourcesScreen;
 import com.prm.client.screen.manager.MyProjectsScreen;
 import com.prm.client.screen.manager.ResourceDashboardScreen;
 import com.prm.client.screen.manager.TeamTimesheetsScreen;
@@ -46,7 +47,8 @@ public class ManagerMenuScreen {
 				case "3" -> new MyProjectsScreen(consoleInput, apiClient).display();
 				case "4" -> new TeamTimesheetsScreen(consoleInput, apiClient).display();
 				case "5" -> new AiAssistantScreen(consoleInput, apiClient).display();
-				case "6" -> {
+				case "6" -> new BlockedResourcesScreen(consoleInput, apiClient).display();
+				case "7" -> {
 					apiClient.clearAuthenticationToken();
 					System.out.println("\nLogged out successfully.");
 					running = false;
@@ -69,7 +71,8 @@ public class ManagerMenuScreen {
 		System.out.println("3. My Projects");
 		System.out.println("4. Team Timesheets");
 		System.out.println("5. AI Assistant");
-		System.out.println("6. Logout");
+		System.out.println("6. Blocked Resources");
+		System.out.println("7. Logout");
 		ConsoleFormatter.printBlankLine();
 		System.out.print("Enter option: ");
 	}

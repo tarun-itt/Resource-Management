@@ -13,6 +13,7 @@ import com.prm.domain.repository.MilestoneRepository;
 import com.prm.domain.repository.ProjectRepository;
 import com.prm.domain.repository.ResourceRepository;
 import com.prm.domain.repository.TimesheetRepository;
+import com.prm.domain.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.when;
 class ResourceStatusSchedulerTest {
 
 	@Mock private ResourceRepository employeeRepository;
+	@Mock private UserRepository userRepository;
 	@Mock private AllocationRepository allocationRepository;
 	@Mock private TimesheetRepository timesheetRepository;
 	@Mock private ProjectRepository projectRepository;

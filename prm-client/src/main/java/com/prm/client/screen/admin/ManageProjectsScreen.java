@@ -240,14 +240,15 @@ public class ManageProjectsScreen {
 		while (running) {
 			List<Map<String, Object>> milestones = fetchMilestones(projectId);
 			printMilestoneTable(milestones, project);
-			System.out.println("1. Add Milestone\n2. Update Milestone Status\n3. Back");
+			System.out.println("1. Add Milestone\n2. Update Milestone Status\n3. Delete Milestone\n4. Back");
 			System.out.print("\nEnter option: ");
 			String option = consoleInput.nextLine().trim();
 
 			switch (option) {
 				case "1" -> addMilestone(projectId);
 				case "2" -> updateMilestoneStatus(projectId, milestones);
-				case "3" -> running = false;
+				case "3" -> deleteMilestone(projectId, milestones);
+				case "4" -> running = false;
 				default -> System.out.println("\n⚠ Invalid option.\n");
 			}
 		}
@@ -315,6 +316,40 @@ public class ManageProjectsScreen {
 
 		if (response.isSuccessful()) {
 			System.out.println("\nMilestone added. ✓");
+		} else {
+			System.out.println("\n✗ " + response.getErrorMessage());
+		}
+	}
+
+	private void deleteMilestone(String projectId, List<Map<String, Object>> milestones) {
+		if (milestones.isEmpty()) {
+			System.out.println("\n⚠ No milestones to delete.");
+			return;
+		}
+
+		System.out.print("\nEnter Milestone # to delete: ");
+		int index = parseIndex(consoleInput.nextLine().trim(), milestones.size());
+
+		if (index < 0) {
+			System.out.println("\n⚠ Invalid selection.");
+			return;
+		}
+
+		Map<String, Object> milestone = milestones.get(index);
+		Object milestoneId = milestone.get("milestoneId");
+		System.out.printf("\n  Delete milestone '%s'? [Y/N]: ", milestone.get("title"));
+		String confirm = consoleInput.nextLine().trim().toUpperCase();
+		if (!"Y".equals(confirm)) {
+			System.out.println("  Cancelled.");
+			return;
+		}
+
+		ApiResponse<Map<String, Object>> response = apiClient.delete(
+				"/api/admin/projects/" + projectId + "/milestones/" + milestoneId,
+				new TypeReference<>() {});
+
+		if (response.isSuccessful()) {
+			System.out.println("\nMilestone deleted. ✓");
 		} else {
 			System.out.println("\n✗ " + response.getErrorMessage());
 		}

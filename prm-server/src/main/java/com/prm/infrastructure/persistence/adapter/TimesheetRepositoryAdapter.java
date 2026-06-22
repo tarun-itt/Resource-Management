@@ -33,7 +33,7 @@ public class TimesheetRepositoryAdapter implements TimesheetRepository {
 
     @Override
     public Optional<Timesheet> findById(Integer timesheetId) {
-        return springDataRepository.findById(timesheetId)
+        return springDataRepository.findByIdWithEntries(timesheetId)
                 .map(TimesheetMapper::toDomain);
     }
 

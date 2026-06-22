@@ -285,6 +285,21 @@ class ResourceTimesheetServiceTest {
 		}
 
 		@Test
+		@DisplayName("rejects submission when employee timesheet access is frozen")
+		void rejectsSubmitWhenFrozen() {
+			testEmployee.setTimesheetFrozen(true);
+			SubmitTimesheetRequest request = buildRequest(LAST_MONDAY, PROJECT_ID, 8);
+			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
+			when(configRepository.findConfiguration()).thenReturn(Optional.of(testConfig));
+
+			assertThatThrownBy(() -> service.submitTimesheet(EMPLOYEE_ID, request))
+					.isInstanceOf(BusinessRuleViolationException.class)
+					.extracting("ruleCode").isEqualTo("TIMESHEET_ACCESS_FROZEN");
+
+			verify(timesheetRepository, never()).save(any());
+		}
+
+		@Test
 		@DisplayName("stores correct activity tags in the saved timesheet entry")
 		void storesActivityTagsCorrectly() {
 			TimesheetEntryRequest entry = new TimesheetEntryRequest();
@@ -433,6 +448,7 @@ class ResourceTimesheetServiceTest {
 		@DisplayName("returns hasPending=true with last week's start when timesheet is missing")
 		void returnsPendingWhenTimesheetMissing() {
 			LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
+			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
 					.thenReturn(false);
 
@@ -446,6 +462,7 @@ class ResourceTimesheetServiceTest {
 		@DisplayName("returns hasPending=false with null date when timesheet is submitted")
 		void returnsNoPendingWhenTimesheetSubmitted() {
 			LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
+			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
 			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
 					.thenReturn(true);
 
@@ -453,6 +470,34 @@ class ResourceTimesheetServiceTest {
 
 			assertThat(reminder.isHasPending()).isFalse();
 			assertThat(reminder.getPendingWeekStart()).isNull();
+		}
+
+		@Test
+		@DisplayName("returns timesheetFrozen=true when employee access is frozen")
+		void returnsTimesheetFrozenTrue() {
+			LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
+			testEmployee.setTimesheetFrozen(true);
+			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
+					.thenReturn(false);
+
+			PendingTimesheetReminder reminder = service.getPendingReminder(EMPLOYEE_ID);
+
+			assertThat(reminder.isTimesheetFrozen()).isTrue();
+		}
+
+		@Test
+		@DisplayName("returns timesheetFrozen=false when employee access is normal")
+		void returnsTimesheetFrozenFalse() {
+			LocalDate lastWeekStart = LocalDate.now().with(DayOfWeek.MONDAY).minusWeeks(1);
+			testEmployee.setTimesheetFrozen(false);
+			when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(testEmployee));
+			when(timesheetRepository.existsByUserIdAndWeekStart(EMPLOYEE_ID, lastWeekStart))
+					.thenReturn(true);
+
+			PendingTimesheetReminder reminder = service.getPendingReminder(EMPLOYEE_ID);
+
+			assertThat(reminder.isTimesheetFrozen()).isFalse();
 		}
 	}
 

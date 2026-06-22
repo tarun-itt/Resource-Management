@@ -41,8 +41,13 @@ public class SubmitTimesheetScreen {
 		ConsoleFormatter.printBoxBottom();
 		ConsoleFormatter.printBlankLine();
 
-		// Check pending reminder first
-		showPendingReminder();
+		// Check pending reminder and freeze status first
+		if (checkFreezeAndReminder()) {
+			// Access is frozen — block all further action
+			System.out.print("\n[B] Back: ");
+			consoleInput.nextLine();
+			return;
+		}
 
 		// Step 1 — Fetch active allocations
 		List<Map<String, Object>> allocations = fetchMyAllocations();
@@ -150,7 +155,13 @@ public class SubmitTimesheetScreen {
 			System.out.println("\n✓ Timesheet submitted! ID: " + ts.get("timesheetId")
 					+ "  |  Status: " + ts.get("status"));
 		} else {
-			System.out.println("\n✗ " + response.getErrorMessage());
+			String errMsg = response.getErrorMessage();
+			if (errMsg != null && errMsg.contains("TIMESHEET_ACCESS_FROZEN")) {
+				System.out.println("\n✗ Your timesheet access is restricted due to a missed submission.");
+				System.out.println("  Please contact your reporting manager to restore access.");
+			} else {
+				System.out.println("\n✗ " + errMsg);
+			}
 		}
 		System.out.print("\n[B] Back: ");
 		consoleInput.nextLine();
@@ -158,19 +169,43 @@ public class SubmitTimesheetScreen {
 
 	// ── Helpers ────────────────────────────────────────────────────
 
+	/**
+	 * Fetches the pending-reminder/freeze status from the server.
+	 * Prints appropriate messages and returns {@code true} if the account is
+	 * frozen (caller should block submission), {@code false} otherwise.
+	 */
 	@SuppressWarnings("unchecked")
-	private void showPendingReminder() {
+	private boolean checkFreezeAndReminder() {
 		ApiResponse<Map<String, Object>> resp = apiClient.get(
 				"/api/employee/timesheets/reminder",
 				new TypeReference<>() {});
-		if (resp.isSuccessful()) {
-			Map<String, Object> data = (Map<String, Object>) resp.getBody().get("data");
-			if (Boolean.TRUE.equals(data.get("hasPending"))) {
-				System.out.println("  ⚠ REMINDER: You have a pending timesheet for week "
-						+ data.get("pendingWeekStart"));
-				ConsoleFormatter.printSeparator();
-			}
+		if (!resp.isSuccessful()) {
+			// Non-critical — just show nothing and continue
+			return false;
 		}
+		Map<String, Object> data = (Map<String, Object>) resp.getBody().get("data");
+		boolean frozen = Boolean.TRUE.equals(data.get("timesheetFrozen"));
+		if (frozen) {
+			ConsoleFormatter.printSeparator();
+			System.out.println("  ╔══════════════════════════════════════════════════════╗");
+			System.out.println("  ║  ⛔  TIMESHEET ACCESS RESTRICTED                    ║");
+			System.out.println("  ║                                                      ║");
+			System.out.println("  ║  You missed submitting your timesheet on time and    ║");
+			System.out.println("  ║  your create/submit access has been frozen.          ║");
+			System.out.println("  ║                                                      ║");
+			System.out.println("  ║  Please contact your reporting manager to unblock.   ║");
+			System.out.println("  ║  You can still VIEW your past timesheets.            ║");
+			System.out.println("  ╚══════════════════════════════════════════════════════╝");
+			ConsoleFormatter.printSeparator();
+			return true;
+		}
+		// Show pending reminder if applicable
+		if (Boolean.TRUE.equals(data.get("hasPending"))) {
+			System.out.println("  ⚠ REMINDER: You have a pending timesheet for week "
+					+ data.get("pendingWeekStart"));
+			ConsoleFormatter.printSeparator();
+		}
+		return false;
 	}
 
 	@SuppressWarnings("unchecked")

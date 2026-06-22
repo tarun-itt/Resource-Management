@@ -42,7 +42,8 @@ public class TeamTimesheetsScreen {
 			switch (option) {
 				case "1" -> viewTimesheets(null);
 				case "2" -> browseByWeek();
-				case "3" -> running = false;
+				case "3" -> viewEmployeeDetail();
+				case "4" -> running = false;
 				default -> System.out.println("\n⚠ Invalid option.\n");
 			}
 		}
@@ -56,9 +57,83 @@ public class TeamTimesheetsScreen {
 		ConsoleFormatter.printBlankLine();
 		System.out.println("1. View This Week");
 		System.out.println("2. View by Week");
-		System.out.println("3. Back");
+		System.out.println("3. Employee Detail");
+		System.out.println("4. Back");
 		ConsoleFormatter.printBlankLine();
 		System.out.print("Enter option: ");
+	}
+
+	// ── Employee Detail ───────────────────────────────────────────
+
+	@SuppressWarnings("unchecked")
+	private void viewEmployeeDetail() {
+		ConsoleFormatter.printBlankLine();
+		System.out.print("Enter Employee ID: ");
+		String empIdInput = consoleInput.nextLine().trim();
+		if (empIdInput.isEmpty()) return;
+
+		System.out.print("Week start (DD-MM-YYYY, or Enter = current week): ");
+		String dateInput = consoleInput.nextLine().trim();
+
+		String endpoint = "/api/manager/timesheets/employees/" + empIdInput;
+		if (!dateInput.isEmpty()) {
+			try {
+				LocalDate date = LocalDate.parse(dateInput, DISPLAY_FORMAT);
+				if (date.getDayOfWeek() != DayOfWeek.MONDAY) {
+					date = date.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+					System.out.println("  (Adjusted to Monday: " + date.format(DISPLAY_FORMAT) + ")");
+				}
+				endpoint += "?weekStart=" + date.format(ISO_FORMAT);
+			} catch (DateTimeParseException e) {
+				System.out.println("\n✗ Invalid date format. Use DD-MM-YYYY.");
+				return;
+			}
+		}
+
+		ApiResponse<Map<String, Object>> response = apiClient.get(endpoint, new TypeReference<>() {});
+
+		if (!response.isSuccessful()) {
+			System.out.println("\n✗ " + response.getErrorMessage());
+			System.out.print("\n[B] Back: ");
+			consoleInput.nextLine();
+			return;
+		}
+
+		Map<String, Object> ts = (Map<String, Object>) response.getBody().get("data");
+		ConsoleFormatter.printBlankLine();
+		ConsoleFormatter.printBoxTop();
+		ConsoleFormatter.printBoxLine("TIMESHEET DETAIL  |  " + ts.getOrDefault("employeeName", empIdInput)
+				+ "  |  Week: " + ts.getOrDefault("weekStart", ""));
+		ConsoleFormatter.printBoxBottom();
+		ConsoleFormatter.printBlankLine();
+
+		String status = String.valueOf(ts.getOrDefault("status", ""));
+		if ("MISSED".equals(status)) {
+			System.out.println("  ⚠ Status: MISSED — no timesheet submitted for this week.");
+		} else {
+			System.out.printf("  Status: %-12s  Submitted: %s%n",
+					status, ts.getOrDefault("submittedAt", ""));
+			System.out.printf("  Total Hours: %s%n", ts.getOrDefault("totalHoursLogged", 0));
+			ConsoleFormatter.printSeparator();
+
+			List<Map<String, Object>> entries =
+					(List<Map<String, Object>>) ts.getOrDefault("entries", List.of());
+			if (!entries.isEmpty()) {
+				System.out.printf("  %-26s %-8s %s%n", "Project", "Hours", "Tags");
+				ConsoleFormatter.printSeparator();
+				for (Map<String, Object> e : entries) {
+					List<?> tags = (List<?>) e.getOrDefault("activityTags", List.of());
+					String tagStr = tags.isEmpty() ? "" : String.join(", ",
+							tags.stream().map(Object::toString).toList());
+					System.out.printf("  %-26s %-8s %s%n",
+							e.get("projectName"), e.get("hoursLogged"), tagStr);
+				}
+				ConsoleFormatter.printSeparator();
+			}
+		}
+
+		System.out.print("\n[B] Back: ");
+		consoleInput.nextLine();
 	}
 
 	// ── Browse by week ─────────────────────────────────────────────
